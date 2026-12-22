@@ -1,0 +1,10 @@
+# 🪑 Empire Clandestin
+
+Jeu de gestion et de simulation de vie, au tour par tour (un tour = un mois). Troisième de la série après Empire Bancaire et Empire Fast-Food.
+Quatre départs (guetteur, indé, héritier du clan, sortie de prison), 16 villes françaises puis le monde, une équipe, des rivaux, une commandante qui ne lâche rien, une daronne… et des choix qui se paient.
+
+Jouer : ouvre `index.html` (ou la page GitHub Pages). Sauvegarde automatique dans le navigateur, 3 emplacements + code de sauvegarde.
+
+**C’est une fiction**, pour adultes : les gangs, les quartiers et les personnages sont inventés, et le jeu ne fait pas la promotion du trafic. Dans la vraie vie, ça finit en cellule ou au cimetière.
+
+Pour toi ou pour un proche : **Drogues info service, 0 800 23 13 13**, tous les jours de 8 h à 2 h, anonyme et gratuit.
