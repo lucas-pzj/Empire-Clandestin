@@ -71,10 +71,10 @@ function frame(o, inner) {
   if (nt === 2) s += `<rect width="400" height="${H}" fill="#140d28" opacity=".13" pointer-events="none"/>`;
   return `<svg viewBox="0 0 400 ${H}" class="scn" role="img" aria-label="${esc(o.label || 'Le quartier')}">${s}</svg>`;
 }
-const tagS = (x, y, t, c, r, s) => { const n = String(t || '').slice(0, 18).toUpperCase(), z = Math.min(s || 17, 150 / Math.max(5, n.length) * 1.500); return tap('tag', `<g transform="rotate(${r == null ? -5 : r} ${x} ${y})">${T(x + 1.300, y + 1.500, z, 'rgba(0,0,0,.35)', n)}${T(x, y, z, c, n)}</g>`, 'Tag'); };
+const tagS = (x, y, t, c, r, s, w) => { const n = String(t || '').slice(0, 18).toUpperCase(), z = Math.min(s || 17, (w || 106) / 0.47 / Math.max(5, n.length)); return tap('tag', `<g transform="rotate(${r == null ? -5 : r} ${x} ${y})">${T(x + 1.300, y + 1.500, z, 'rgba(0,0,0,.35)', n)}${T(x, y, z, c, n)}</g>`, 'Tag'); };
 function menuS(x, y, menu, P) {
   const l = PKEYS.filter(k => menu[k]).slice(0, 5), h = 13 + l.length * 9.500;
-  return tap('menu', `<rect x="${x}" y="${y}" width="46" height="${h}" rx="2" fill="#fdfbf4" stroke="#2b2230" stroke-width="1.200"/>${T(x + 23, y + 9, 8.500, '#c43b3b', 'MENU')}${l.map((k, i) => `<text x="${x + 4}" y="${y + 18 + i * 9.500}" font-size="7">${PRODS[k].e}</text>${T(x + 43, y + 18 + i * 9.500, 7.800, '#2b2230', Math.round(sellPrice(k) * (P || 1)) + ' €', {a: 'end'})}`).join('')}`, 'Le menu');
+  return tap('menu', `<rect x="${x}" y="${y}" width="46" height="${h}" rx="2" fill="#fdfbf4" stroke="#2b2230" stroke-width="1.200"/>${T(x + 23, y + 9, 8.500, '#c43b3b', 'MENU')}${l.map((k, i) => (S.net && S.net.mq[k] && menu === S.net.menu ? `<circle cx="${x + 8}" cy="${y + 15.500 + i * 9.500}" r="4" fill="${NET_COLS[S.net.mq[k].c]}"/>${logoG(S.net.mq[k], x + 5.200, y + 12.700 + i * 9.500, 5.600)}` : `<text x="${x + 4}" y="${y + 18 + i * 9.500}" font-size="7">${PRODS[k].e}</text>`) + `${T(x + 43, y + 18 + i * 9.500, 7.800, '#2b2230', Math.round(sellPrice(k) * (P || 1)) + ' €', {a: 'end'})}`).join('')}`, 'Le menu');
 }
 const passCar = (o) => (o.hot ? `<g class="car" style="animation-duration:11s"><g transform="translate(0 214)">${carS('#eef1f5', 1)}</g></g>` : `<g class="car"><g transform="translate(0 214)">${carS(['#c43b3b', '#2c72cf', '#e8e4dc'][(S ? S.t : 0) % 3])}</g></g>`);
 
@@ -127,10 +127,10 @@ function fourScene(f, small, o) {
   const D = {seed, col, name: n ? n.name : '', hall: qName(f).toUpperCase().slice(0, 20), menu: n ? n.menu : {shit: 1}, P: n ? n.P : 1};
   const due = p => !small && storyDue(p);
   return frame({label: qName(f)}, nt => {
-    let s = DRAW[f.k](D, nt);
+    let s = DRAW[f.k](D, nt) + decoBack(f, nt, col);
     if (o.raid || (off && f.closed > 0)) { s += o.raid ? vanS(12, 190) + guy(copP(1), 112, 186, {kind: 'cop', top: '#17336e', pant: '#141a2b'}) + guy(copP(2), 250, 188, {kind: 'cop', top: '#17336e', pant: '#141a2b', flip: 1}) + `<g data-a="say" data-k="rex">${dogS(284, 189, '#5a4030')}</g>` : ''; s += `<g transform="rotate(-4 200 150)"><rect x="-20" y="142" width="440" height="13" fill="#f0b429"/>${[0, 1, 2, 3, 4].map(i => T(10 + i * 96, 152, 9.500, '#2b2230', 'ZONE INTERDITE')).join('')}</g>`; return s; }
     if (f.pause) return s + chairS(150, 178, '#8b8794') + chairS(172, 178, '#8b8794') + `<g transform="rotate(-6 200 120)"><rect x="118" y="106" width="164" height="26" rx="4" fill="#fdfbf4" stroke="#2b2230" stroke-width="2"/>${T(200, 125, 17, '#2b2230', 'EN SOMMEIL')}</g>`;
-    if (f.k !== 'soir' && f.k !== 'super') s += tagS(f.k === 'coin' ? 57 : f.k === 'livr' ? 40 : f.k === 'four' ? 76 : 124, f.k === 'coin' ? 150 : f.k === 'livr' ? 152 : f.k === 'four' ? 98 : 104, n ? n.name : '', col, null, f.k === 'hall' ? 13 : 15);
+    if (f.k !== 'soir' && f.k !== 'super') s += tagS(f.k === 'coin' ? 57 : f.k === 'livr' ? 40 : f.k === 'four' ? 76 : 124, f.k === 'coin' ? 150 : f.k === 'livr' ? 152 : f.k === 'four' ? 98 : 104, n ? n.name : '', col, null, f.k === 'hall' ? 13 : 15, f.k === 'coin' ? 82 : f.k === 'livr' ? 70 : 104);
     const P1 = {coin: [168, 178, [84, 62, 40, 104, 232, 258, 280, 300]], hall: [212, 180, [140, 120, 100, 80, 60, 40, 22, 300]], livr: [204, 166, [296, 316, 336, 354, 372, 60, 40, 22]], soir: [200, 172, [262, 280, 298, 316, 334, 352, 370, 388]], four: [286, 180, [226, 206, 186, 168, 150, 132, 214, 194]], super: [250, 184, [112, 128, 158, 174, 204, 220, 92, 74]]}[f.k];
     s += crowd(seed + (S.t % 5), cn, P1[2], f.k === 'super' ? 184 : 182);
     if (f.k === 'livr') s += scootS(110, 184, '#c43b3b', col) + scootS(152, 186, '#2c72cf', col) + `<g class="car" style="animation-duration:6s"><g transform="translate(20 214)">${scootS(0, 0, '#26313f', col)}</g></g>`;
@@ -143,6 +143,7 @@ function fourScene(f, small, o) {
     // celui qui tient la maison
     if (g) s += guy(g, P1[0], P1[1] + 4, {bag: 1, phone: f.k === 'livr', tap: 'p:' + g.id, mark: due(g), s: 0.5}); else if (n && bossOn(f)) s += guy(me(), P1[0], P1[1] + 4, {bag: 1, tap: 'me', s: 0.5}); else s += guy(extra(seed, 90), P1[0], P1[1] + 4, {bag: 1, say: 'vendeur', s: 0.48});
     if (S.flags.chat && idx === 0) s += tap('chat', catS(f.k === 'coin' ? 186 : 256, f.k === 'coin' ? 154 : 187), 'Le chat');
+    s += decoFront(f, nt, col);
     if (S.heat > 78 && !small) s += heliS();
     return s;
   });

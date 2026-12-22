@@ -30,6 +30,7 @@ const SONS = {
   go: () => { sonNote(880, 0, 0.3, 0.2, 'square'); },
   cash: () => { sonHiss(0, 0.07, 0.16, 'highpass', 2500); sonNote(1568, 0.05, 0.32, 0.13, 'triangle'); sonNote(2093, 0.12, 0.4, 0.13, 'triangle'); },
   alarm: () => { for (const t of [0, 0.22]) sonNote(988, t, 0.18, 0.12, 'square', 740); },
+  pas: () => { sonHiss(0, 0.05, 0.07, 'lowpass', 500); }, splash: () => { sonHiss(0, 0.35, 0.2, 'bandpass', 900, 0.8); }, horn: () => { sonNote(392, 0, 0.16, 0.14, 'square'); sonNote(311, 0, 0.16, 0.12, 'square'); },
   tap: () => { sonNote(220, 0, 0.05, 0.16, 'square'); },
   win: () => { [523, 659, 784, 1047].forEach((f, i) => sonNote(f, i * 0.1, i === 3 ? 0.5 : 0.16, 0.18, 'triangle')); },
   lose: () => { [392, 370, 349, 311].forEach((f, i) => sonNote(f, i * 0.2, i === 3 ? 0.7 : 0.2, 0.16, 'sawtooth')); }

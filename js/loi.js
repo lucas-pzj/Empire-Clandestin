@@ -5,7 +5,7 @@ const lawBonus = () => law().t + (S.edu.done.droit ? 15 : 0);
 // les appuis coûtent un fixe plus une part de la recette
 const ripCost = () => inf(700 + 600 * S.grade) + Math.round((S.net && S.net.last ? S.net.last.ca : 0) * 0.03);
 const eluCost = () => inf(4000 + 3000 * S.grade) + Math.round((S.net && S.net.last ? S.net.last.ca : 0) * 0.025);
-const expo = () => sum(fours(f => !f.closed && !f.pause), f => KINDS[f.k].x * (0.8 + 0.2 * sum(PKEYS, k => S.net.menu[k] ? PRODS[k].h * (KINDS[f.k].mix[k] || 0) : 0)));
+const expo = () => sum(fours(f => !f.closed && !f.pause), f => KINDS[f.k].x * Math.max(0.3, 1 + terMul(f).ht) * (0.8 + 0.2 * sum(PKEYS, k => S.net.menu[k] ? PRODS[k].h * (KINDS[f.k].mix[k] || 0) : 0)));
 const polAvg = () => { const a = fours(); return a.length ? avg(a.map(f => CITIES[f.city].pol)) : 1; };
 
 act('profil', {l: 'Faire profil bas', d: 'La chaleur retombe, les affaires ralentissent un peu', jail: true, f: () => { if (S.net) for (const f of S.net.fours) f.boost -= 0.06; return ok(pick(['Tu rases les murs. Les murs te saluent.', 'Une semaine sans survêtement. Personne ne t’a reconnu.', 'Tu as même acheté une baguette. En payant.']), {heat: -14}); }});
@@ -32,7 +32,7 @@ function loiMonth() {
     let shown = false;
     for (const f of n.fours) {
       if (f.closed || f.pause) continue;
-      const p = clamp((0.008 + Math.pow(S.heat / 100, 1.5) * 0.15 * Math.sqrt(KINDS[f.k].x)) * CITIES[f.city].pol * (1 - 0.065 * pow('guet')) * (n.upg.cams ? 0.75 : 1) * (S.eco.crs > 0 ? 1.5 : S.eco.grv > 0 ? 0.4 : 1) * (1 + (gerOf(f) && TR(gerOf(f)).raid || 0)), 0, 0.35);
+      const p = clamp((0.008 + Math.pow(S.heat / 100, 1.5) * 0.15 * Math.sqrt(KINDS[f.k].x)) * CITIES[f.city].pol * (1 - 0.065 * pow('guet')) * (n.upg.cams ? 0.75 : 1) * (S.eco.crs > 0 ? 1.5 : S.eco.grv > 0 ? 0.4 : 1) * (1 + (gerOf(f) && TR(gerOf(f)).raid || 0)) * Math.max(0.25, 1 + terMul(f).rd), 0, 0.35);
       if (!chance(p)) continue; stat('raid');
       if (!shown && !Q.some(m => m.big)) { shown = true; pushModal(raidModal(f)); } else { f.closed = 1; f.R = clamp(f.R - 0.1, 1, 5); note('🚨 Descente ' + aQ(fourName(f)) + ' : fermé un mois.'); S.dos = clamp(S.dos + 1); }
     }
@@ -57,10 +57,10 @@ function loiMonth() {
   if (L.hit > 0) { L.hit--; if (chance(0.4)) pushModal(hitModal()); if (L.hit === 0) note('🎯 Le contrat sur ta tête est oublié.'); }
 }
 function raidModal(f) {
-  const n = S.net, warned = pow('guet') > 0 && chance(0.25 + pow('guet') * 0.13), nou = pow('nourr'), K = KINDS[f.k];
-  const lose = (r, ks) => { const c = Math.min(Math.max(0, S.sale), Math.round(((f.last && f.last.ca) || inf(1500)) * 0.35 * r)); S.sale -= c; let v = 0; for (const k of PKEYS) { const q = n.st[k].kg * ks * (1 - Math.min(0.8, nou * 0.15)); n.st[k].kg -= q; v += q * n.st[k].c; } return fmt(c + v); };
+  const n = S.net, vo = voisV(f) >= 70 && chance(0.6), warned = vo || pow('guet') > 0 && chance(0.25 + pow('guet') * 0.13), nou = pow('nourr'), K = KINDS[f.k], sv = 1 - Math.min(0.7, decV(f, 'sv'));
+  const lose = (r, ks) => { const c = Math.min(Math.max(0, S.sale), Math.round(((f.last && f.last.ca) || inf(1500)) * 0.35 * r * sv)); S.sale -= c; let v = 0; for (const k of PKEYS) { const q = n.st[k].kg * ks * sv * (1 - Math.min(0.8, nou * 0.15)); n.st[k].kg -= q; v += q * n.st[k].c; } return fmt(c + v); };
   const who = gerOf(f), arr = p => { if (who && chance(p)) { who.off = ri(3, 8); who.jail = 1; f.ger = null; return ' ' + first(who) + ' est tombé' + (who.g === 'f' ? 'e' : '') + '.'; } return ''; };
-  return {e: '🚨', cat: 'loi', title: 'Descente ' + aQ(qName(f)), text: `<div class="uscene">${fourScene(f, true, {raid: 1})}</div><p>${warned ? 'Tes guetteurs ont hurlé « ARAH ! » une minute avant. Une minute, c’est énorme.' : 'Personne n’a rien vu venir. Trois camions, un chien et la commandante Vasseur avec son thermos.'}</p>`, choices: [
+  return {e: '🚨', cat: 'loi', title: 'Descente ' + aQ(qName(f)), text: `<div class="uscene">${fourScene(f, true, {raid: 1})}</div><p>${vo ? esc(voisP(f).n) + ' a tapé trois fois sur le radiateur. C’est le signal. Vous avez une minute.' : warned ? 'Tes guetteurs ont hurlé « ARAH ! » une minute avant. Une minute, c’est énorme.' : 'Personne n’a rien vu venir. Trois camions, un chien et la commandante Vasseur avec son thermos.'}</p>`, choices: [
     {l: '🏃 Tout le monde se disperse', s: warned ? 'Presque tout le monde s’en sort' : 'Tu perds une partie de la recette', f: () => { f.closed = 1; f.R = clamp(f.R - 0.1, 1, 5); if (warned) return ok('Ils ont saisi onze chaises et un parasol. Terrain fermé un mois.', {dos: 1, resp: 3}); return ok('Saisis : ' + lose(1, 0.12) + '. Terrain fermé un mois.' + arr(0.18), {dos: 3, stress: 5}); }},
     {l: '🧱 Bloquer l’entrée avec des caddies', s: 'Tu sauves la came, pas ton image', f: () => { f.closed = 2; if (chance(warned ? 0.75 : 0.5)) return ok('Trente-huit caddies, un canapé, une vieille machine à laver. Rien de saisi.', {heat: 7, dos: 2, resp: 9}); return ok('Le bélier a gagné contre la machine à laver. Saisis : ' + lose(1.2, 0.25) + '.' + arr(0.4), {heat: 6, dos: 5, stress: 6}); }},
     {l: '☕ Leur proposer un café', s: 'Sur un malentendu…', f: () => { f.closed = 1; return chance(0.3 + S.malin / 300) ? ok('Vasseur a pris le café. Noir, sans sucre. Elle n’a rien trouvé, et elle a dit « à bientôt ».', {dos: 3, heat: -6, resp: 4}) : ok('Ils ont pris le café, et la caisse avec. Saisis : ' + lose(1, 0.18) + '.' + arr(0.25), {dos: 4, stress: 4}); }}]};
@@ -115,27 +115,9 @@ function goPrison(mo, why) {
   startJail(); S.tab = 'home'; return '🔒 ' + L.prison + ' mois ferme.';
 }
 
-// ---------- La prison ----------
-function startJail() {
-  if (S.law.jail) return;
-  S.law.jail = {resp: 12 + S.grade * 10 + (S.job ? S.job.rank * 4 : 0), tens: 30, prot: null, biz: 0, stash: 0, esc: 0, tel: 0, tot: S.law.prison, codet: {id: 'co' + uid(), g: S.g, n: S.g === 'f' ? pick(PRENOMS_F) : pick(PRENOMS_H), e: S.g === 'f' ? pick(FACES_F) : pick(FACES_H), age: ri(28, 60), k: pick(['un faux-monnayeur qui se trompait de couleur', 'un ancien prof de maths qui compte tout', 'un braqueur de boulangeries, allergique au gluten', 'un pirate informatique sans ordinateur', 'un pickpocket qui te rend tes affaires', 'un voleur de vélos qui rêve du Tour de France']).replace(/^un ([^ ]+)/, (m, w) => S.g === 'f' ? 'une complice d’' + m : m), rel: 45, mood: 60, nrj: 60}};
-}
+// ---------- La prison : la suite est dans taule.js ----------
 const J = (o, t) => { const j = S.law.jail; if (!j) return ME(t); for (const k of ['resp', 'tens', 'esc']) if (o[k]) j[k] = clamp(j[k] + o[k]); if (o.co) j.codet.rel = clamp(j.codet.rel + o.co); if (o.st) j.stash = Math.max(0, j.stash + o.st); const p = {}; for (const k of ['health', 'happy', 'stress', 'malin', 'mum', 'resp2', 'dos']) if (o[k]) p[k === 'resp2' ? 'resp' : k] = o[k]; return ME(t) + fx(p); };
 const inJail = () => S.law.prison > 0 && S.law.jail ? true : 'Tu n’es pas en prison';
-act('codet', {l: 'Discuter avec <ton codétenu/ta codétenue>', d: 'Un allié en cellule, ça change les nuits', max: 2, jail: true, ok: inJail, f: () => J({co: 9, stress: -3}, pick(['<Il/Elle> te raconte son procès. Pour la neuvième fois. <Il/Elle> gagne à chaque version.', 'Vous refaites le monde. Il manque toujours une chaise.', '<Il/Elle> ronfle en rythme. Tu commences à aimer.', 'Vous jouez aux cartes avec un jeu de 47.']))});
-act('sportJ', {l: 'Pompes, tractions, pompes', d: 'Santé +, stress −', max: 1, jail: true, ok: inJail, f: () => J({health: 5, stress: -7, resp: 2}, pick(['Cent pompes. Tu en as compté cent douze, <ton codétenu/ta codétenue> quatre-vingts.', 'La barre de traction, c’est la porte. La porte tient. Dommage.']))});
-act('biblio', {l: 'Aller à la bibliothèque', d: 'Malice +, et le silence', max: 1, jail: true, ok: inJail, f: () => J({malin: 2.5, stress: -3, tens: -2}, pick(['Tu lis un roman sur un homme qui s’évade. La dernière page est arrachée.', 'Le code pénal est très emprunté. Et très annoté.', 'Tu écris une lettre. Tu ne l’envoies pas. Pas encore.']))});
-act('gamelle', {l: 'Monter une cantine de cellule', d: 'Un réchaud, des pâtes, des clients', max: 1, jail: true, ok: () => inJail() !== true ? inJail() : S.law.jail.biz >= 3 ? 'Business déjà au maximum' : true, f: () => { S.law.jail.biz++; return J({resp: 8, tens: 4}, S.law.jail.biz === 1 ? '« Chez {me} », deux étoiles, une table. Complet dès le premier soir.' : 'Tu ouvres une deuxième cellule. Enfin, un deuxième point de vente.'); }});
-act('respJ', {l: 'Te faire respecter', d: 'Respect +, tension +', max: 1, jail: true, ok: inJail, f: () => chance(0.64) ? J({resp: 12, tens: 8}, 'Plus personne ne touche à ton dessert.') : J({resp: -5, tens: 10, health: -10, stress: 6}, 'Mauvais adversaire. Très mauvais choix d’heure, aussi.')});
-act('telJ', {l: 'Gérer tes affaires depuis la cellule', d: 'Beaucoup moins de fuites ce mois-ci', max: 1, jail: true, ok: () => inJail() !== true ? inJail() : S.net ? true : 'Tu n’as pas de réseau', f: () => { S.law.jail.tel = 1; return chance(0.14) ? J({tens: 10, stress: 5, dos: 3}, 'Le gardien a trouvé le téléphone dans la purée. Tes ordres étaient déjà passés.') : 'Message reçu dehors. Avec un cœur. Étrange.'; }});
-act('parloir', {l: 'Parloir', d: 'Quelqu’un t’attend derrière la vitre', max: 1, jail: true, ok: () => inJail() !== true ? inJail() : S.mum.alive || S.partner ? true : 'Personne ne vient te voir', f: () => { const p = PP(S.partner); if (p) p.rel = clamp(p.rel + 8); S.mum.last = 0; return J({happy: 7, stress: -6, mum: 5}, p && chance(0.5) ? first(p) + ' a mis son plus beau pull. Vous avez parlé du chauffe-eau. C’était bien.' : S.mum.alive ? 'Ta mère a apporté des chaussettes, des reproches et des dattes. Dans cet ordre.' : 'Dix minutes. Ça tient la semaine.'); }});
-act('bonneJ', {l: 'Filer droit', d: 'Une chance de sortir plus tôt', max: 1, jail: true, ok: inJail, f: () => { if (S.law.prison > 1 && chance(0.32)) { S.law.prison--; return J({tens: -5}, 'La juge enlève un mois. Tu gardes la lettre sous ton oreiller.'); } return J({tens: -4, resp: -2}, 'Tu fais ton lit au carré. Personne n’a rien dit. Quelqu’un l’a noté.'); }});
-act('protJ', {l: 'Demander la protection d’un gang', d: 'Finies les bagarres, mais tu leur devras un service', menu: true, max: 99, jail: true, ok: () => inJail() !== true ? inJail() : S.law.jail.prot ? 'Tu es déjà protégé' : true, f: () => ({e: '🛡️', cat: 'loi', title: 'Qui te couvre ?', text: '<p>Dans la cour, chaque banc a un propriétaire.</p>', choices: shuf(liveGangs()).slice(0, 5).map(k => ({l: GANGS[k].e + ' ' + GANGS[k].n, s: 'Relation ' + Math.round(S.gangs[k].rel), dis: S.gangs[k].rel < 32 ? 'Ils te détestent' : false, f: () => { S.law.jail.prot = k; S.gangs[k].rel = clamp(S.gangs[k].rel - 8); return 'Ton nouveau banc est au soleil.'; }})).concat([{l: 'Je me débrouille'}])})});
-act('evasion', {l: 'Préparer la belle', d: 'Long, risqué, légendaire', max: 99, jail: true, menu: true, ok: () => inJail() !== true ? inJail() : S.used.evasion ? 'Déjà fait ce mois-ci' : true, f: () => {
-  const j = S.law.jail; S.used.evasion = 1;
-  if (j.esc < 100) { if (chance(0.13)) return J({esc: -30, tens: 14, stress: 8}, 'Fouille surprise. Ton plan était dessiné au dos du menu. Ils ont gardé le menu.'); return J({esc: 17 + (j.codet.rel > 65 ? 10 : 0) + (j.resp > 60 ? 6 : 0)}, pick(['Le plan avance.', 'Le gardien de nuit dort de 3 h 10 à 3 h 40. Tous les soirs.', '<Ton codétenu/Ta codétenue> connaît quelqu’un qui connaît le camion de linge.'])) + ' Préparation : ' + Math.round(j.esc) + ' %'; }
-  const p = clamp(0.4 + j.codet.rel / 400 + j.resp / 500, 0.3, 0.74);
-  return {e: '🌙', cat: 'loi', title: 'La belle', text: '<p>C’est cette nuit. ' + (S.g === 'f' ? 'Déguisée' : 'Déguisé') + ' en sac de linge.</p>', choices: [{l: 'On y va', s: Math.round(p * 100) + ' % de réussite. Échec : +8 mois', f: () => { if (chance(p)) { S.law.prison = 0; S.sale += j.stash; S.law.jail = null; S.law.cav = 12; S.dos = 62; S.dst = 3; ach('evade'); logm('🌙 Évadé' + (S.g === 'f' ? 'e' : '') + ' !'); return ok('L’air frais, une camionnette, une odeur d’adoucissant. Te voilà en cavale.', {resp: 55, stress: 10, happy: 10}); } j.esc = 0; S.law.prison += 8; return J({tens: 18, stress: 14, resp: 8}, 'Repris à douze mètres du mur. Tu sentais très bon. +8 mois.'); }}, {l: 'Pas ce soir'}]}; }});
 const JEV = [
   () => ({e: '🥊', title: 'Embrouille au réfectoire', x: 'Un type t’accuse d’avoir pris le dernier yaourt. Tu tiens la cuillère.', ch: [
     ['Assumer le yaourt', '', () => chance(0.35 + S.law.jail.resp / 200) ? J({resp: 10, tens: 6, health: -4}, 'Le yaourt est à toi. Le respect aussi.') : J({resp: -4, tens: 6, health: -13}, 'Le yaourt était périmé, en plus.')], ['Le partager', '', () => J({resp: -2, tens: -7}, 'Deux cuillères, une paix. À la fraise.')], ['Laisser <ton codétenu/ta codétenue> parler', S.law.jail.codet.rel < 60 ? '!Vous n’êtes pas assez proches' : '', () => J({co: -4, resp: 3}, '<Il est très convaincant/Elle est très convaincante>. On n’a pas tout entendu.')]]}),
@@ -167,23 +149,6 @@ const JEV = [
     ['Un petit truc discret', '', () => chance(0.5) ? J({resp: 5, happy: 4}, 'C’est réussi. Enfin, c’est droit.') : J({health: -5, happy: -3}, 'C’est écrit « MAMMAN ». Avec trois M.')], ['Le nom de {me} en gothique', '', () => J({resp: 8, health: -4}, 'Au moins, tu n’oublieras pas ton prénom.')], ['Passer ton tour', '', () => J({malin: 0.6}, 'Trois jours après, son client au dauphin s’est mis à boiter. Aucun rapport, il paraît.')]]}),
   () => ({e: '📖', title: 'L’atelier', x: 'On cherche quelqu’un pour animer l’atelier cuisine. Le dernier chef est sorti. Par la porte, lui.', ch: [['Accepter', 'Bien vu par la juge', () => { if (S.law.prison > 2 && chance(0.55)) S.law.prison--; return J({malin: 2, happy: 6, tens: -6}, 'Ton gratin fait l’unanimité. Le directeur en a repris.'); }], ['Pas ton truc', '', () => J({resp: 2}, 'Tu gardes tes recettes secrètes.')]]})
 ];
-function jailMonth() {
-  const L = S.law; startJail(); const j = L.jail; L.prison--;
-  if (j.biz) j.stash += Math.round(inf(190) * j.biz * (0.6 + j.resp / 100));
-  j.tens = clamp(j.tens + rnd(-6, 5) - (j.prot ? 5 : 0)); j.codet.rel = clamp(j.codet.rel - 1); j.tel = 0;
-  S.dos = clamp(S.dos - 2); S.heat = clamp(S.heat - 6 + (S.net ? 2 : 0));
-  if (L.prison <= 0) { L.prison = 0; freeModal(); return; }
-  if (chance(0.56) && !Q.some(q => q.big)) {
-    // chaque histoire passe une fois avant de revenir
-    j.vu = j.vu || []; if (j.vu.length >= JEV.length - 1) j.vu = j.vu.slice(-3); const e0 = shuf(JEV.map((_, i) => i).filter(i => !j.vu.includes(i))).map(i => [i, JEV[i]()]).find(x => x[1]); if (!e0) return; j.vu.push(e0[0]); const e = e0[1]; pushModal({id: 'jail', e: e.e, cat: 'loi', title: e.title, text: '<p>' + ME(e.x) + '</p>', choices: e.ch.map(([l2, s, f]) => ({l: ME(l2), s: s[0] === '!' ? '' : s, dis: s[0] === '!' ? s.slice(1) : false, f}))}); }
-  else if (j.tens > 76 && !j.prot && chance(0.35)) pushModal({e: '🌑', cat: 'loi', title: 'On t’attend dans le couloir', text: '<p>Trois ombres, une ampoule qui clignote, et personne pour te couvrir.</p>', choices: [{l: 'Avancer', s: riskTxt(0.045), f: () => riskDie(0.045, 'Une bagarre en prison a mal fini.', J({health: -17, resp: 13, tens: -25}, 'Tu tiens debout. À peine. Mais debout.'))}, {l: 'Appeler les gardiens', s: 'Sans danger, respect −', f: () => J({resp: -16, tens: -20}, 'Une semaine à l’isolement. Au moins, c’est calme.')}]});
-}
-function freeModal() {
-  const j = S.law.jail; S.law.jail = null; S.sale += j.stash; logm('🔓 Sortie de prison.'); if (S.job) { S.job.rank = Math.max(1, S.job.rank); }
-  pushModal({e: '🔓', cat: 'loi', big: true, title: 'La porte s’ouvre', text: `<div class="uscene">${gateScene()}</div><p>Un sac plastique, un ticket de bus${j.stash ? ' et ' + fmt(j.stash) + ' gagnés avec tes pâtes' : ''}. ${S.mum.alive ? 'Au bout du parking, ta mère fait de grands signes, comme si tu pouvais ne pas la voir.' : 'Il n’y a personne au bout du parking.'}</p>`, choices: [
-    {l: S.net ? 'Reprendre les affaires' : S.job ? 'Retourner voir le boss' : 'Respirer un grand coup', f: () => ok('Le premier café dehors est tiède. C’est le meilleur de ta vie.', {happy: 14, stress: -10, mum: 6})},
-    ...(S.net || S.job ? [{l: 'Et si c’était fini ?', s: 'Voir comment sortir du milieu', f: () => rangeModal()}] : [])]});
-}
 
 // ---------- Contrat sur ta tête, dettes ----------
 function hitModal() {
@@ -207,7 +172,7 @@ function debtMonth() {
 function leaveMil() {
   let t = 'La page est tournée.';
   if (S.net) { t = S.net.crew.length ? 'Ton équipe se disperse.' : 'Les chaises sont repliées.'; for (const x of myQ()) S.q[x] = chance(0.5) ? cityGang(x.split(':')[0]) : null; for (const k in S.net.fronts) S.cash += FRONTS[k].p * S.net.fronts[k] * 0.35 * S.eco.infl; }
-  S.net = null; if (S.job) closeJob(); S.fv = null; for (const k of GKEYS) { S.gangs[k].war = S.gangs[k].ally = false; } S.law.rip = S.law.elu = false; S.flags.range = 1; S.flags.rangeT = S.t; S.clean = 0; S.flags.pacte = null; ach('range'); logm('🌅 Tu quittes le milieu.'); return t;
+  S.net = null; if (S.job) closeJob(); S.fv = null; for (const k of GKEYS) Object.assign(S.gangs[k], {war: false, ally: false, w: null, tax: null, spy: null, pact: 0}); S.law.rip = S.law.elu = false; S.flags.range = 1; S.flags.rangeT = S.t; S.clean = 0; S.flags.pacte = null; ach('range'); logm('🌅 Tu quittes le milieu.'); return t;
 }
 act('ranger', {l: 'Te ranger pour de bon', d: 'Quitter le milieu : plusieurs portes, aucune facile', menu: true, max: 99, jail: true, ok: () => S.net || S.job ? true : 'Tu es déjà rangé', f: () => rangeModal()});
 function rangeModal() {

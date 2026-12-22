@@ -126,9 +126,9 @@ function mkCrew(role, sk, o) {
   p.hob = pick(Object.keys(HOBS)); p.dream = pick(Object.keys(DREAMS)); p.story = {at: S.t + ri(4, 12), k: null, s: 0}; p.done = []; p.mem = [];
   if (S.net) S.net.crew.push(p); return p;
 }
-function dropCrew(p) { if (!S.net) return; S.net.crew = S.net.crew.filter(x => x !== p); for (const f of S.net.fours) if (f.ger === p.id) f.ger = null; }
+function dropCrew(p) { if (!S.net) return; if (p.spy && S.gangs[p.spy]) S.gangs[p.spy].spy = null; S.net.crew = S.net.crew.filter(x => x !== p); for (const f of S.net.fours) if (f.ger === p.id) f.ger = null; }
 const gerOf = f => f.ger ? S.net.crew.find(p => p.id === f.ger) || null : null;
-const remember = (p, x) => { p.mem = p.mem || []; p.mem.unshift({t: S.t, x: G(p, x)}); if (p.mem.length > 4) p.mem.pop(); };
+const remember = (p, x) => { const g = G(p, x); p.mem = (p.mem || []).filter(m => m.x !== g); p.mem.unshift({t: S.t, x: g}); if (p.mem.length > 4) p.mem.pop(); };
 const TALK = {
   h: {n: 'Vanner', e: '😂', i: 0,
     good: ['{p} rigole tellement qu’on l’entend du 9ᵉ étage.', '{p} te renvoie la vanne. En mieux.', 'Vous êtes pliés tous les deux. Un guetteur demande pourquoi.', 'Ta blague fait le tour du quartier avant le soir.'],
@@ -148,7 +148,7 @@ const TALK = {
     bad: ['« Garde ça pour les nouveaux. »', '{p} bâille. Longuement. En te regardant.', 'Tu parles d’objectifs. {p} parle de fatigue.']}
 };
 function talkTo(p, k) {
-  S.used['tk' + p.id] = 1; stat('talk'); const T = TALK[k], v = TR(p).like[T.i] + rnd(-1.2, 1.2) + (p.mood - 55) / 60;
+  S.used['tk' + p.id] = 1; p.lt = S.t; stat('talk'); const T = TALK[k], v = TR(p).like[T.i] + rnd(-1.2, 1.2) + (p.mood - 55) / 60;
   if (v > 0.55) { p.loy = clamp(p.loy + ri(4, 7)); p.mood = clamp(p.mood + 8); if (!p.know.hob) p.know.hob = 1; else if (!p.know.dream && chance(0.6)) p.know.dream = 1; return G(p, pick(T.good)) + ' (loyauté +)'; }
   if (v > -0.75) { p.loy = clamp(p.loy + 1); return G(p, pick(T.mid)); }
   p.loy = clamp(p.loy - ri(3, 6)); p.mood = clamp(p.mood - 8); return G(p, pick(T.bad)) + ' (loyauté −)';
@@ -158,10 +158,11 @@ function crewModal(id) {
   const jail = S.law.prison > 0, usedT = S.used['tk' + id], usedP = S.used['pr' + id], pr = Math.max(inf(500), crewPay(p)), tr = Math.round(inf(1500 * p.sk * p.sk) * [1, 1.15, 1.5, 2.2, 3.5, 6, 10][S.grade]), f = S.net.fours.find(x => x.ger === id), due = storyDue(p);
   const kn = [p.know.hob ? HOBS[p.hob][1] + ' aime ' + HOBS[p.hob][0] : '', p.know.dream ? DREAMS[p.dream][1] + ' rêve de ' + DREAMS[p.dream][0] : ''].filter(Boolean).join(' · ');
   const b = (k, e, l, dis) => `<button data-a="pa" data-id="${id}" data-k="${k}" class="${dis ? 'off' : ''}" ${dis ? `data-why="${esc(dis)}"` : ''}><i>${e}</i>${l}</button>`;
-  const why = jail ? 'Impossible depuis ta cellule' : p.off > 0 ? G(p, '{p} n’est pas là en ce moment') : false;
+  const why = jail ? 'Impossible depuis ta cellule' : p.spy ? G(p, '{p} est sous couverture') : p.off > 0 ? G(p, '{p} n’est pas là en ce moment') : false, risk = p.loy < 46 && !p.spy ? crewWhy(p) : [];
   return {e: ROLES[p.role].e, cat: 'team', title: fullN(p), re: () => crewModal(id),
     text: `<div class="pcard">${face(p, 72)}<div><b>${esc(roleN(p))}${f ? ' · ' + esc(qName(f)) : ''}</b><small>${'★'.repeat(p.sk)}${'☆'.repeat(5 - p.sk)} · ${p.age} ans · ${paySt(p)}</small><small>${esc(traitN(p))} : ${esc(TR(p).d)}</small>${kn ? `<small>${esc(kn)}</small>` : ''}</div></div>` +
-      gaugeRow('🫱 Loyauté', p.loy) + gaugeRow('😊 Humeur', p.mood) + `<p class="mut sm">${esc(G(p, cap1(loyW(p.loy)).replace(/prêt à/, '[Prêt/Prête] à')))}.${p.off > 0 ? ' Absent encore ' + p.off + ' mois' + (p.jail ? ' (en prison)' : '') + '.' : ''} ${esc(ROLES[p.role].d)}.</p>` +
+      gaugeRow('🫱 Loyauté', p.loy) + gaugeRow('😊 Humeur', p.mood) + `<p class="mut sm">${esc(G(p, cap1(loyW(p.loy)).replace(/prêt à/, '[Prêt/Prête] à')))}.${p.spy ? ' En mission chez ' + esc(GANGS[p.spy].c) + '.' : p.off > 0 ? ' Absent' + (p.g === 'f' ? 'e' : '') + ' encore ' + p.off + ' mois' + (p.jail ? ' (en prison)' : '') + '.' : ''} ${esc(ROLES[p.role].d)}.</p>` +
+      (risk.length ? `<p class="risk">🐍 ${esc(G(p, '{p} pourrait te lâcher : '))}${esc(risk.join(', '))}.</p>` : '') +
       (due ? `<button class="alert hot" data-a="story" data-id="${id}">❗ ${esc(G(p, '{p} veut te parler d’un truc important'))}<span>›</span></button>` : '') +
       `<div class="pgrid">${Object.keys(TALK).map(k => b('t' + k, TALK[k].e, TALK[k].n, why || (usedT ? 'Vous avez déjà parlé ce mois-ci' : false))).join('')}${b('prime', '💶', 'Prime ' + fmt(pr), why || (usedP ? 'Déjà fait ce mois-ci' : poor(pr)))}${b('former', '📈', p.sk >= 5 ? 'Au sommet' : 'Former ' + fmt(tr), why || (p.sk >= 5 ? 'Déjà au top' : usedP ? 'Déjà fait ce mois-ci' : poor(tr)))}</div>` +
       (p.mem && p.mem.length ? `<h4>${esc(G(p, 'Ce que {p} retient de toi'))}</h4>` + p.mem.map(m => `<div class="logl">${esc(m.x)}</div>`).join('') : ''),
@@ -179,7 +180,7 @@ function crewAct(id, k) {
   const p = S.net && S.net.crew.find(x => x.id === id); if (!p) return null;
   if (k[0] === 't' && TALK[k[1]]) return talkTo(p, k[1]);
   S.used['pr' + id] = 1;
-  if (k === 'prime') { pay(Math.max(inf(500), crewPay(p))); p.loy = clamp(p.loy + 11); p.mood = clamp(p.mood + 12); remember(p, 'Tu lui as glissé une enveloppe sans rien demander'); return G(p, pick(['{p} compte deux fois, puis te regarde autrement.', '« Fallait pas. » {p} l’a déjà rangée.', '{p} t’offre un café. Première fois en deux ans.'])); }
+  p.lt = S.t; if (k === 'prime') { pay(Math.max(inf(500), crewPay(p))); p.loy = clamp(p.loy + 11); p.mood = clamp(p.mood + 12); remember(p, 'Tu lui as glissé une enveloppe sans rien demander'); return G(p, pick(['{p} compte deux fois, puis te regarde autrement.', '« Fallait pas. » {p} l’a déjà rangée.', '{p} t’offre un café. Première fois en deux ans.'])); }
   if (k === 'former') { pay(Math.round(inf(1500 * p.sk * p.sk) * [1, 1.15, 1.5, 2.2, 3.5, 6, 10][S.grade])); p.sk++; p.sal = crewSal(p.role, p.sk); p.loy = clamp(p.loy + 3); return G(p, '{p} passe un cap : ' + '★'.repeat(p.sk) + '. Son tarif aussi.'); }
   return null;
 }
@@ -290,6 +291,7 @@ function storyModal(p) {
 function crewMonth(paid) {
   const n = S.net; if (!n) return; const jail = S.law.prison > 0; let left = 0;
   for (const p of n.crew.slice()) {
+    if (p.spy) { p.loy = clamp(p.loy - 0.4); continue; }
     if (p.off > 0) { p.off -= n.upg.clini && !p.jail ? 2 : 1; if (p.off <= 0) { p.off = 0; note('👋 ' + first(p) + ' est de retour.' + (p.jail ? ' Avec des muscles et des histoires.' : '')); if (p.jail) { p.jail = 0; p.loy = clamp(p.loy + 4); } } continue; }
     const T = TR(p); p.xp = (p.xp || 0) + 1;
     p.mood = clamp(p.mood + (60 - p.mood) * 0.12 + rnd(-5, 5) - (S.heat > 65 ? 2 : 0) - (paid ? 0 : 18));
@@ -299,6 +301,8 @@ function crewMonth(paid) {
     if (S.m === 0) p.age++;
     if (!paid && n.unpaid >= 2 && !left && chance(0.4)) { left = 1; dropCrew(p); note('👋 ' + first(p) + ' en a marre d’attendre sa paye, et s’en va.'); logm('👋 ' + p.n + ' s’en va, faute de paye.'); continue; }
     if (p.loy < 13 && !jail && chance(0.16)) { dropCrew(p); S.dos = clamp(S.dos + 9); pushModal({e: '🐀', cat: 'team', title: first(p) + ' est parti' + (p.g === 'f' ? 'e' : ''), text: `<div class="narr">${face(p, 60)}<p>Casier vide, téléphone coupé. Le soir même, quelqu’un ${p.g === 'f' ? 'l’a vue' : 'l’a vu'} sortir du commissariat.</p></div>`, choices: [{l: 'Tu l’avais senti venir'}]}); logm('🐀 ' + p.n + ' est parti' + (p.g === 'f' ? 'e' : '') + ' parler à Vasseur.'); continue; }
+    // un gérant négligé peut passer à l'ennemi avec les clés ; jamais quelqu'un de bien payé et de bien traité
+    if (p.role === 'ger' && p.loy < 24 && !jail && S.grade >= 1 && liveGangs().length && !Q.some(m => m.big) && crewWhy(p).length && chance(0.1)) { const f = n.fours.find(x => x.ger === p.id); if (f && n.fours.length > 1) { pushModal(turnModal(p, f, pick(liveGangs().filter(k => !S.gangs[k].ally).concat(liveGangs())))); continue; } }
     if (storyDue(p) && S.t - p.story.at >= 5) { p.loy = clamp(p.loy - 5); remember(p, 'Tu n’as jamais pris le temps de l’écouter'); p.story.at = S.t + ri(4, 9); p.story.k = null; }
   }
 }

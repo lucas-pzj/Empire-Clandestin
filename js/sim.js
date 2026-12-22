@@ -6,23 +6,23 @@ const rivalShare = c => { const n = CITIES[c].q.length; let r = 0; for (let i = 
 // tu tiens toi-même un terrain quand il n'a pas de gérant (deux au maximum, et pas depuis une cellule)
 function bossOn(f) { if (!S.net || S.job || S.legit || S.law.prison > 0 || gerOf(f)) return false; const a = S.net.fours.filter(x => !gerOf(x)); return a.indexOf(f) >= 0 && a.indexOf(f) < 2; }
 function calcFour(f, ratio) {
-  const n = S.net, K = KINDS[f.k], C = CITIES[f.city], g = gerOf(f), me1 = bossOn(f), CP = COUPES[n.coupe];
+  const n = S.net, K = KINDS[f.k], C = CITIES[f.city], g = gerOf(f), me1 = bossOn(f), CP = COUPES[n.coupe], M = terMul(f);
   const off = f.closed > 0 || f.pause;
   const nf = 0.62 + 0.55 * Math.min(100, n.N + (f.fame || 0)) / 100, rf = 0.62 + 0.11 * f.R, hf = 1 - Math.max(0, S.heat - 45) / 165;
-  const base = off ? 0 : K.base * C.p * nf * rf * hf * (1 - 0.26 * rivalShare(f.city)) * SEASON[S.m] * S.eco.conf * ((f.k === 'livr' || f.k === 'soir') && n.upg.scoot ? 1.15 : 1) * Math.max(0.3, 1 + (f.boost || 0)) * (S.eco.crs > 0 ? 0.88 : 1);
-  let D = 0; const dem = {}, sv = {}, kgs = {};
+  const base = off ? 0 : K.base * C.p * nf * rf * hf * (1 - 0.26 * rivalShare(f.city)) * (M.hiv ? Math.max(1, SEASON[S.m]) : SEASON[S.m]) * S.eco.conf * (1 + M.cl) * ((f.k === 'livr' || f.k === 'soir') && n.upg.scoot ? 1.15 : 1) * Math.max(0.3, 1 + (f.boost || 0)) * (S.eco.crs > 0 ? 0.88 : 1);
+  let D = 0; const dem = {}, sv = {}, kgs = {}, vf = 1 / (1 + 0.035 * NEWP.filter(k => n.menu[k] && K.mix[k]).length);
   let qs = 0;
   for (const k of PKEYS) {
     if (!n.menu[k]) { dem[k] = 0; continue; }
     const q = clamp(n.st[k].q + CP.q, 4, 99);
-    dem[k] = base * (K.mix[k] || 0) * Math.pow(n.P, -(1.95 - q / 110)) * (0.66 + 0.56 * q / 100) * S.mk[k].dem; D += dem[k]; qs += dem[k] * q;
+    dem[k] = base * vf * (K.mix[k] || 0) * tasteMul(k) * Math.pow(n.P, -(1.95 - q / 110)) * (0.66 + 0.56 * q / 100) * S.mk[k].dem; D += dem[k]; qs += dem[k] * q;
   }
   const q = D > 0 ? qs / D : 50, cap = K.cap * (g ? 1 + 0.03 * g.sk : 1), load = D / cap, s = Math.min(1, 1 / Math.max(0.0001, load));
   let ca = 0, cl = 0, cogs = 0;
-  for (const k of PKEYS) { if (!dem[k]) { kgs[k] = 0; sv[k] = 0; continue; } sv[k] = dem[k] * s * (ratio ? ratio[k] : 1); cl += sv[k]; ca += sv[k] * sellPrice(k) * n.P * K.bk; kgs[k] = sv[k] / PRODS[k].pk / CP.v; cogs += kgs[k] * (n.st[k].c || prodCost(k)); }
+  for (const k of PKEYS) { if (!dem[k]) { kgs[k] = 0; sv[k] = 0; continue; } sv[k] = dem[k] * s * (ratio ? ratio[k] : 1); cl += sv[k]; ca += sv[k] * sellPrice(k) * n.P * K.bk * (1 + M.bk); kgs[k] = sv[k] / PRODS[k].pk / CP.v; cogs += kgs[k] * (n.st[k].c || prodCost(k)); }
   const need = off ? 0 : Math.max(1, Math.round(K.crew * clamp(load, 0.4, 1)));
   const paid = Math.max(0, need - (me1 ? 1 : 0)), wages = paid * 1500 * [0.82, 1, 1.28][n.wage] * S.eco.infl, fxc = (off ? 0.4 : 1) * K.fx * S.eco.infl;
-  let sk = 0.03 + (n.wage === 0 ? 0.04 : n.wage === 2 ? -0.015 : 0) + (g ? -0.01 + (g.loy < 40 ? 0.07 : 0) + (TR(g).skim ? 0.03 : 0) : me1 ? -0.02 : 0.07) + (S.law.prison > 0 ? (S.law.jail && S.law.jail.tel ? 0.05 : 0.17) : 0);
+  let sk = 0.03 + (n.wage === 0 ? 0.04 : n.wage === 2 ? -0.015 : 0) + (g ? -0.01 + (g.loy < 40 ? 0.07 : 0) + (TR(g).skim ? 0.03 : 0) : me1 ? -0.02 : 0.07) + (S.law.prison > 0 ? jailSkim() : 0);
   sk = Math.max(0.004, sk) * (n.upg.compt ? 0.5 : 1); const skim = ca * sk;
   return {D, cl, dem, sv, kgs, ca, cogs, wages, fx: fxc, skim, load, q, need, me1, prof: ca - cogs - wages - fxc - skim};
 }
@@ -30,7 +30,7 @@ function stepFour(f, r, R) {
   const n = S.net, g = gerOf(f), off = f.closed > 0 || f.pause;
   const speed = r.load < 0.88 ? 1 : Math.max(0, 1 - (r.load - 0.88) * 1.5), value = clamp(0.5 + (0.75 + 0.5 * r.q / 100 - n.P) * 1.3, 0, 1);
   if (!off) {
-    const T = 1 + 4 * clamp(0.40 * r.q / 100 + 0.22 * speed + 0.18 * value + 0.06 * n.wage + (g ? 0.05 + 0.02 * g.sk : r.me1 ? 0.08 : -0.05) - (r.cl < r.D * 0.6 && r.load < 1 ? 0.12 : 0), 0, 1);
+    const T = 1 + 4 * clamp(0.40 * r.q / 100 + 0.22 * speed + 0.18 * value + 0.06 * n.wage + (g ? 0.05 + 0.02 * g.sk : r.me1 ? 0.08 : -0.05) - (r.cl < r.D * 0.6 && r.load < 1 ? 0.12 : 0), 0, 1) + terMul(f).R;
     f.R = clamp(f.R + (T - f.R) * 0.17 + rnd(-0.06, 0.06), 1, 5); f.fame = clamp((f.fame || 0) + (f.R - 3.3) * 0.9 + 0.2, 0, 35);
     if (chance(0.35)) { const s = clamp(Math.round(f.R + rnd(-1.1, 0.9)), 1, 5); f.rv = f.rv || []; f.rv.unshift({s, x: pick(AVIS[s])}); if (f.rv.length > 3) f.rv.pop(); }
   }
@@ -45,15 +45,16 @@ function stepFour(f, r, R) {
 function needKg() { const o = {}; for (const k of PKEYS) o[k] = 0; for (const f of fours()) { if (f.closed > 1 || f.pause) continue; const c = f.closed; f.closed = 0; const r = calcFour(f); f.closed = c; for (const k of PKEYS) o[k] += r.kgs[k] || 0; } return o; }
 const stashCap = () => STASH[S.net.stash].cap, stashKg = () => sum(PKEYS, k => S.net.st[k].kg);
 const supOk = s => S.sup[s].met && S.sup[s].off <= 0 && SUPS[s].r <= S.grade && S.sup[s].rel >= 15;
-const supLeft = s => Math.max(0, SUPS[s].max * (0.7 + S.sup[s].rel / 160) * (S.net.upg.quai ? 1.5 : 1) - (S.used['kg' + s] || 0));
-const supPrice = (s, k, q) => buyPrice(k) * SUPS[s].x * (1 - (S.sup[s].rel - 50) / 520) * (1 - clamp(Math.log10(1 + q / 25) * 0.035, 0, 0.1));
-const supsFor = k => Object.keys(SUPS).filter(s => supOk(s) && SUPS[s].p.includes(k)).sort((a, b) => SUPS[a].x / (0.62 + SUPS[a].q / 240) - SUPS[b].x / (0.62 + SUPS[b].q / 240));
+const supLeft = s => Math.max(0, SUPS[s].max * (0.7 + S.sup[s].rel / 160) * (S.net.upg.quai ? 1.5 : 1) * (S.sup[s].ex > 0 ? 1.6 : 1) - (S.used['kg' + s] || 0));
+const ctD = s => S.sup[s].ct && S.sup[s].ct.t > 0 ? S.sup[s].ct.d : 0;   // remise négociée
+const supPrice = (s, k, q) => buyPrice(k) * SUPS[s].x * (1 - ctD(s)) * (1 - (S.sup[s].rel - 50) / 520) * (1 - clamp(Math.log10(1 + q / 25) * 0.035, 0, 0.1));
+const supsFor = k => Object.keys(SUPS).filter(s => supOk(s) && SUPS[s].p.includes(k)).sort((a, b) => SUPS[a].x * (1 - ctD(a)) / (0.62 + SUPS[a].q / 240) - SUPS[b].x * (1 - ctD(b)) / (0.62 + SUPS[b].q / 240));
 function addStock(k, q, ql, cost) { const s = S.net.st[k], t = s.kg + q; if (t <= 0) return; s.q = (s.q * s.kg + ql * q) / t; s.c = (s.c * s.kg + cost) / t; s.kg = t; }
-function buyKg(s, k, q, cr1) { q = Math.min(q, supLeft(s), stashCap() - stashKg()); if (q <= 0.001) return 0; let c = supPrice(s, k, q) * q; if (cr1) { if (S.sale < c) c += (c - Math.max(0, S.sale)) * 0.08; S.sale -= Math.round(c); } else pay(c); S.used['kg' + s] = (S.used['kg' + s] || 0) + q; addStock(k, q, SUPS[s].q + rnd(-3, 3), c); S.sup[s].rel = clamp(S.sup[s].rel + 0.4); return c; }
+function buyKg(s, k, q, cr1) { q = Math.min(q, supLeft(s), stashCap() - stashKg()); if (q <= 0.001) return 0; let c = supPrice(s, k, q) * q; if (cr1) { if (S.sale < c && !(S.sup[s].cr > 0)) c += (c - Math.max(0, S.sale)) * 0.08; S.sale -= Math.round(c); } else pay(c); S.used['kg' + s] = (S.used['kg' + s] || 0) + q; addStock(k, q, SUPS[s].q + rnd(-3, 3), c); S.sup[s].rel = clamp(S.sup[s].rel + 0.4); return c; }
 // en automatique, les fournisseurs avancent une partie de la marchandise : elle est payée sur la recette du mois
 function autoSupply() {
-  const n = S.net, need = needKg(), out = []; let broke = false, full = false; const cred = 0.5 * sum(PKEYS, k => need[k] * PRODS[k].pk * sellPrice(k)) * n.P;
-  const ks = PKEYS.filter(k => n.menu[k] && need[k] > 0).sort((a, b) => need[b] * prodCost(b) - need[a] * prodCost(a));
+  const n = S.net, need = needKg(), out = []; let broke = false, full = false; const cred = (Object.values(S.sup).some(u => u.cr > 0) ? 0.8 : 0.5) * sum(PKEYS, k => need[k] * PRODS[k].pk * sellPrice(k)) * n.P;
+  const ks = PKEYS.filter(k => k !== 'maison' && n.menu[k] && need[k] > 0).sort((a, b) => need[b] * prodCost(b) - need[a] * prodCost(a));
   const tot = sum(ks, k => need[k]), room = Math.min(1.2, stashCap() / Math.max(0.001, tot));
   for (const k of ks) {
     let miss = need[k] * room - n.st[k].kg; if (miss <= 0) continue;
@@ -67,8 +68,8 @@ function autoSupply() {
 // ---------- Le réseau ----------
 function netMonth() {
   const n = S.net; if (!n) return null;
-  const R = {ca: 0, cogs: 0, wages: 0, fx: 0, skim: 0, crew: 0, cl: 0, lav: 0, com: 0, fr: 0, intl: 0, gros: 0, trib: 0, bribe: 0, n: n.fours.length};
-  if (n.auto) autoSupply();
+  const R = {ca: 0, cogs: 0, wages: 0, fx: 0, skim: 0, crew: 0, cl: 0, lav: 0, com: 0, fr: 0, intl: 0, gros: 0, trib: 0, bribe: 0, atel: 0, n: n.fours.length};
+  R.atel = prodMonth(); if (n.auto) autoSupply();
   const need = needKg(), ratio = {}; for (const k of PKEYS) ratio[k] = need[k] > 0 ? Math.min(1, n.st[k].kg / need[k]) : 1;
   const use = {}; for (const k of PKEYS) use[k] = 0;
   for (const f of n.fours) { const r = calcFour(f, ratio); for (const k of PKEYS) use[k] += r.kgs[k] || 0; stepFour(f, r, R); }
@@ -79,21 +80,22 @@ function netMonth() {
   // les payes
   R.bribe = (S.law.rip ? ripCost() : 0) + (S.law.elu ? eluCost() : 0);
   R.crew = sum(n.crew, p => crewPay(p) * (p.off > 0 ? 0.5 : 1));
-  const bill = R.wages + R.fx + R.crew + R.bribe; let paid = true;
+  for (const k of liveGangs()) { const g = S.gangs[k]; if (g.tax && g.tax.t > 0) { R.trib += g.tax.a; S.sale += g.tax.a; } }
+  const bill = R.wages + R.fx + R.crew + R.bribe + R.atel; let paid = true;
   if (canPay(bill)) pay(bill); else { paid = false; const have = S.sale + Math.max(0, S.cash); S.sale = 0; S.cash = Math.min(S.cash, 0); S.law.rip = S.law.elu = false; for (const f of n.fours) f.R = clamp(f.R - 0.3, 1, 5); note('💸 Il manquait ' + fmt(bill - have) + ' pour les payes : l’équipe grince des dents.'); n.unpaid = (n.unpaid || 0) + 1; }
   if (paid) n.unpaid = 0;
   // les façades
   let cap = 0; for (const k in n.fronts) { cap += FRONTS[k].cap * n.fronts[k]; R.fr += FRONTS[k].inc * n.fronts[k] * rnd(0.8, 1.2); }
   R.fr = Math.round(R.fr * S.eco.infl); S.cash += R.fr;
   const lv = LAVN[n.lav][0]; R.cap = Math.round(lavCap() * lv);
-  if (lv && cap && S.law.gel <= 0) { const keep = 1.15 * (R.cogs + R.wages + R.fx + R.crew + R.bribe), a = Math.min(Math.max(0, S.sale - keep), R.cap); if (a > 1) { S.sale -= a; R.lav = Math.round(a); R.com = Math.round(a * lavCom()); S.cash += a - R.com; ach('lave'); } }
+  if (lv && cap && S.law.gel <= 0) { const keep = 1.15 * (R.cogs + R.wages + R.fx + R.crew + R.bribe + R.atel), a = Math.min(Math.max(0, S.sale - keep), R.cap); if (a > 1) { S.sale -= a; R.lav = Math.round(a); R.com = Math.round(a * lavCom()); S.cash += a - R.com; ach('lave'); } }
   // notoriété
-  const on = n.fours.filter(f => !f.closed), aR = on.length ? avg(on.map(f => f.R)) : 3, tgt = clamp(5 + 9 * Math.log(1 + n.fours.length * 1.1) + (aR - 3.4) * 9 + S.grade * 3.2 + Object.keys(n.intl).length * 1.5, 0, 97);
+  const on = n.fours.filter(f => !f.closed), aR = on.length ? avg(on.map(f => f.R)) : 3, tgt = clamp(5 + 9 * Math.log(1 + n.fours.length * 1.1) + (aR - 3.4) * 9 + S.grade * 3.2 + Object.keys(n.intl).length * 1.5 + Math.min(8, sum(on, f => decV(f, 'N')) + sum(Object.values(n.mq), m => m.rep) / 40), 0, 97);
   n.N = clamp(n.N + (tgt - n.N) * 0.055, 0, 99);
   // respect
   const gain = 1.1 * Math.pow(n.fours.length, 0.8) + Math.pow(Math.max(0, R.ca) / 9000, 0.62) + myQ().length * 0.35 + Object.keys(n.intl).length * 3 + (S.law.prison > 0 ? -2 : 0);
   S.resp = Math.max(0, S.resp + gain);
-  R.prof = R.ca - R.cogs - R.wages - R.fx - R.skim - R.crew - R.bribe + R.fr + R.intl + R.gros + R.trib - R.com;
+  R.prof = R.ca - R.cogs - R.wages - R.fx - R.skim - R.crew - R.bribe - R.atel + R.fr + R.intl + R.gros + R.trib - R.com;
   for (const k in R) if (typeof R[k] === 'number') R[k] = Math.round(R[k]);
   n.last = R; n.hist.push(R.prof); if (n.hist.length > 36) n.hist.shift();
   crewMonth(paid);
@@ -111,10 +113,10 @@ function intlMonth() {
     c.u += poisson(C.pot * 0.011 * c.lv * (0.4 + S.net.N / 90) * Math.max(0, 1 - c.u / C.pot) * (c.rel < 25 ? 0.4 : 1));
     c.rel = clamp((c.rel == null ? 50 : c.rel) + rnd(-3, 2.6) + pow('nego') * 0.3);
     if (chance(0.012 * C.pol + (c.rel < 20 ? 0.05 : 0))) { const l = Math.max(1, Math.round(c.u * rnd(0.12, 0.3))); c.u = Math.max(0, c.u - l); note(C.e + ' Coup dur ' + enP(k) + ' : ' + l + ' point' + (l > 1 ? 's' : '') + ' de vente en moins.'); S.dos = clamp(S.dos + 2); }
-    c.inc = Math.round(c.u * 12500 * C.rate * S.eco.infl * (0.55 + S.net.N / 180) - inf(15000)); t += c.inc; c.tot = (c.tot || 0) + c.inc;
+    c.inc = Math.round(c.u * 12500 * C.rate * S.eco.infl * (0.55 + S.net.N / 180) - inf(15000)); c.av = c.av == null ? c.inc : c.av + (c.inc - c.av) * 0.22; t += c.inc; c.tot = (c.tot || 0) + c.inc;
   } return t;
 }
-function grosMonth() { const g = S.net.gros; if (!g) return 0; g.u += poisson((0.5 + S.grade * 0.35 + avg(liveGangs().map(k => S.gangs[k].rel)) / 90) * Math.max(0, 1 - g.u / 160)); if (chance(0.14)) g.u = Math.max(0, g.u - ri(1, 3)); g.inc = Math.round(g.u * 8200 * S.eco.infl * (S.net.upg.quai ? 1.12 : 1)); return g.inc; }
+function grosMonth() { const g = S.net.gros; if (!g) return 0; g.u += poisson((0.5 + S.grade * 0.35 + avg(liveGangs().map(k => S.gangs[k].rel)) / 90) * Math.max(0, 1 - g.u / 160)); if (chance(0.14)) g.u = Math.max(0, g.u - ri(1, 3)); g.inc = Math.round(g.u * 8200 * S.eco.infl * (S.net.upg.quai ? 1.12 : 1)); g.av = g.av == null ? g.inc : g.av + (g.inc - g.av) * 0.22; return g.inc; }
 
 // ---------- Le marché ----------
 function ecoMonth() {
@@ -206,7 +208,7 @@ function nextMonth() {
   if (!S || S.over || Q.length) return null;
   const nw0 = netWorth(), c0 = S.cash, s0 = S.sale;
   S.t++; S.m++; if (S.m > 11) { S.m = 0; S.y++; }
-  ecoMonth(); jobMonth(); const R = netMonth(); legitMonth(); personalMonth(); loiMonth(); gangMonth(); smsMonth();
+  ecoMonth(); jobMonth(); const R = netMonth(); terMonth(); cameMonth(); legitMonth(); personalMonth(); loiMonth(); gangMonth(); chefMonth(); smsMonth();
   if (S.debt) debtMonth();
   if (!S.job && !S.net && S.law.prison <= 0) { S.clean++; if (S.clean === 24 && S.flags.range) { ach('clean'); pushModal(cleanModal()); } } else S.clean = 0;
   if (S.m === 0) yearly();
@@ -227,10 +229,14 @@ const GOALS = [
   {k: 'j5', c: () => !!S.job, t: 'Devenir bras droit', d: 'Le trône n’est plus très loin.', v: () => [S.job ? S.job.rank : 9, 6], r: {resp: 30}},
   {k: 'n1', c: () => !!S.net, t: 'Tenir 2 terrains', d: 'Onglet Business : ouvre dans un quartier libre.', v: () => [fours().length, 2], r: {resp: 8, sale: 800}},
   {k: 'n2', c: () => !!S.net, t: 'Recruter un proche', d: 'Un gérant, un gros bras, un chef des guetteurs…', v: () => [S.net ? S.net.crew.length : 0, 1], r: {resp: 6}},
+  {k: 'm1', c: () => !!(S.net && S.net.fours.length), t: 'Aménager un terrain', d: 'Business, touche un terrain, puis « La déco » : deux éléments.', v: () => [Math.max(0, ...fours().map(decN)), 2], r: {resp: 6, sale: 400}},
   {k: 'n3', c: () => !!S.net, t: 'Devenir dealer installé', d: 'Le respect monte chaque mois avec tes terrains et tes coups.', v: () => [S.resp, RG[1].r], r: {sale: 2000}},
   {k: 'n4', c: () => !!S.net, t: 'Ouvrir une façade', d: 'Un barber shop suffit pour commencer à blanchir.', v: () => [S.net ? sum(Object.values(S.net.fronts)) : 0, 1], r: {resp: 10}},
+  {k: 'm2', c: () => !!S.net, t: 'Lancer ta première marque', d: 'Business, Came, puis « Marques ».', v: () => [S.net ? Object.keys(S.net.mq).length : 0, 1], r: {resp: 12}},
   {k: 'n5', c: () => !!S.net, t: 'Avoir 25 000 € de propre', d: 'Le propre paie les façades, la maison et l’avocat.', v: () => [Math.max(0, S.cash), 25000], r: {resp: 12}},
   {k: 'n6', c: () => !!S.net, t: 'Prendre un quartier à un rival', d: 'Onglet Carte : touche une ville, choisis un quartier.', v: () => [S.stat.take || 0, 1], r: {resp: 20}},
+  {k: 'm3', c: () => !!S.net && S.grade >= 1, t: 'Conclure un accord avec un chef', d: 'Carte, touche un gang, puis « Le rencontrer ».', v: () => [S.stat.accord || 0, 1], r: {resp: 18}},
+  {k: 'm4', c: () => !!S.net && S.grade >= 1, t: 'Ouvrir ta serre ou ton labo', d: 'Business, Came, puis « Ateliers ».', v: () => [S.net && (S.net.prod.serre || S.net.prod.labo) ? 1 : 0, 1], r: {resp: 20}},
   {k: 'n7', c: () => !!S.net, t: 'Ouvrir un gros four', d: 'Business, ouvrir un terrain, ou agrandir un hall. Dès chef de quartier.', v: () => [fours(f => f.k === 'four' || f.k === 'super').length, 1], r: {resp: 25, sale: 10000}},
   {k: 'n8', c: () => !!S.net, t: 'Être présent dans 3 villes', d: 'Plus de villes, plus de clients, plus d’ennemis.', v: () => [new Set(fours().map(f => f.city)).size, 3], r: {resp: 30}},
   {k: 'n9', c: () => !!S.net, t: 'Devenir caïd', d: nb(RG[3].r) + ' de respect.', v: () => [S.resp, RG[3].r], r: {sale: 40000}},

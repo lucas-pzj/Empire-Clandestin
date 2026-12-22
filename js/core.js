@@ -61,10 +61,10 @@ function buyOpts(cost, label, f, fl) {
 // ---------- Le réseau ----------
 function newNet(name, color) {
   const st = {}; for (const k of PKEYS) st[k] = {kg: 0, q: 60, c: 0};
-  return {name, color, N: 5, fours: [], st, menu: {shit: 1, beuh: 1}, auto: true, coupe: 0, P: 1, wage: 1, stash: 0, crew: [], upg: {}, fronts: {}, lav: 0, gros: null, intl: {}, hist: [], last: null, since: S.t, cand: null, miss: 0};
+  return {name, color, N: 5, fours: [], st, menu: {shit: 1, beuh: 1}, auto: true, coupe: 0, P: 1, wage: 1, stash: 0, crew: [], upg: {}, fronts: {}, lav: 0, gros: null, intl: {}, hist: [], last: null, since: S.t, cand: null, miss: 0, mq: {}, prod: {serre: null, labo: null}, seg: newSeg(), hab: [], house: null};
 }
 function mkFour(k, city, qi, o) {
-  return Object.assign({id: uid(), k, city, qi, R: 3.5, fame: 0, ger: null, closed: 0, boost: 0, own: S.t, last: null, hist: [], pause: false, p: Math.round(KINDS[k].p * S.eco.infl), rv: []}, o || {});
+  return Object.assign({id: uid(), k, city, qi, R: 3.5, fame: 0, ger: null, closed: 0, boost: 0, own: S.t, last: null, hist: [], pause: false, p: Math.round(KINDS[k].p * S.eco.infl), rv: [], dec: {}, vois: 50, cons: 'n', dm: null}, o || {});
 }
 const fours = f => S.net ? S.net.fours.filter(f || (() => true)) : [];
 const fourById = id => S.net && S.net.fours.find(f => f.id === id) || null;
@@ -73,7 +73,7 @@ const qName = f => CITIES[f.city].q[f.qi];
 // gangs : « aux Fantômes », « au Syndicat », « à la Marquise »
 const aG = k => GANGS[k].c.replace(/^les /, 'aux ').replace(/^le /, 'au ').replace(/^la /, 'à la ');
 const plG = k => /^les /.test(GANGS[k].c);   // nom de gang au pluriel
-const deProd = k => de(PRODS[k].n.toLowerCase());
+const deProd = k => de(pn(k));
 const aV = c => c === 'lehavre' ? 'au Havre' : 'à ' + CITIES[c].n, deV = c => c === 'lehavre' ? 'du Havre' : 'de ' + CITIES[c].n;
 // pays : « en Espagne », « au Maroc », « aux Pays-Bas »
 const enP = k => { const n = COUNTRIES[k].n; return /^(Pays-Bas|Émirats|États-Unis)/.test(n) ? 'aux ' + n : /^(Maroc|Royaume-Uni|Japon)/.test(n) ? 'au ' + n : 'en ' + n; };
@@ -90,12 +90,14 @@ const pow = r => { const a = crewOf(r).map(p => p.sk).sort((x, y) => y - x); ret
 const crewMax = () => [2, 4, 6, 8, 11, 15, 20][S.grade];
 const crewN = () => S.net ? S.net.crew.filter(p => p.role !== 'ger').length : 0;
 const setupCost = (k, city) => Math.round(KINDS[k].p * (0.75 + 0.25 * CITIES[city].p) * (1 + 0.05 * Math.max(0, fours().length - 1)) * S.eco.infl);
-const fourValue = f => Math.max(0.45 * f.p, 12 * Math.max(0, f.hist.length ? avg(f.hist.slice(-6)) : 0));
+// la valeur d'un terrain grimpe sur ses six premiers mois, au lieu de sauter dès la première recette
+const fourValue = f => Math.max(0.45 * f.p, 2 * Math.max(0, sum(f.hist.slice(-6))));
 const stockValue = () => S.net ? sum(PKEYS, k => S.net.st[k].kg * buyPrice(k)) : 0;
 const frontValue = () => S.net ? sum(Object.keys(S.net.fronts), k => S.net.fronts[k] * FRONTS[k].p * 0.7 * S.eco.infl) : 0;
-const intlValue = () => S.net ? sum(Object.values(S.net.intl), c => 10 * Math.max(0, c.inc || 0)) : 0;
-const grosValue = () => S.net && S.net.gros ? 10 * Math.max(0, S.net.gros.inc || 0) : 0;
-function netValue() { return S.net ? sum(S.net.fours, fourValue) + stockValue() + frontValue() + intlValue() + grosValue() : 0; }
+const ctryValue = c => 10 * Math.max(0, c.av == null ? c.inc || 0 : c.av);
+const intlValue = () => S.net ? sum(Object.values(S.net.intl), ctryValue) : 0;
+const grosValue = () => S.net && S.net.gros ? ctryValue(S.net.gros) : 0;
+function netValue() { return S.net ? sum(S.net.fours, fourValue) + stockValue() + frontValue() + intlValue() + grosValue() + atelValue() : 0; }
 const homeValue = () => S.homeOwned ? HOMES[S.home].buy * S.eco.infl : 0;
 const luxValue = () => sum(Object.keys(S.lux), k => S.lux[k] ? LUX[k].p * 0.6 : 0) + CARS[S.car].p * 0.45;
 const invValue = () => S.inv.livret + S.inv.etf + S.inv.crypto;
@@ -104,7 +106,7 @@ const netWorth = () => S.cash + S.sale + S.off + netValue() + homeValue() + luxV
 // ---------- Prix des produits ----------
 const prodCost = k => PRODS[k].t * PRODS[k].f * PRODS[k].pk * S.eco.infl;            // prix de base d'un kilo
 function buyPrice(k) { const u = S.net ? S.net.upg : {}, c = COUNTRIES, ch = S.net ? Object.keys(S.net.intl).filter(x => c[x].ch === k).length : 0; return prodCost(k) * Math.pow(S.mk[k].m, 0.85) * (u.quai ? 0.88 : 1) * (1 - 0.02 * pow('nego')) * (ch ? 0.86 : 1); }
-const sellPrice = k => PRODS[k].t * S.eco.infl * Math.pow(S.mk[k].m, 0.45);           // panier moyen d'un client
+const sellPrice = k => PRODS[k].t * S.eco.infl * Math.pow(S.mk[k].m, 0.45) * (1 + mqRep(k) * 0.0016);   // panier moyen d'un client ; une marque connue se paie plus cher
 function mkShock(k, m, t) { S.mk[k].sh = {m, t}; }
 
 // ---------- Nouvelle partie ----------
@@ -114,16 +116,16 @@ function baseState(o) {
     const gs = GKEYS.filter(g => GANGS[g].ci.includes(c)), n = CITIES[c].q.length;
     CITIES[c].q.forEach((_, i) => { q[qk(c, i)] = i === n - 1 || (n > 3 && i === n - 2) ? null : gs[i % gs.length]; });
   }
-  for (const k of GKEYS) gangs[k] = {pow: GANGS[k].pow + ri(-4, 4), rel: ri(40, 50), war: false, ally: false, dead: false};
+  for (const k of GKEYS) gangs[k] = {pow: GANGS[k].pow + ri(-4, 4), rel: ri(40, 50), war: false, ally: false, dead: false, mem: [], seen: 0, pact: 0, tax: null, w: null, spy: null};
   for (const k of PKEYS) mk[k] = {m: rnd(0.95, 1.05), h: [1], sh: null, dem: 1};
-  for (const k in SUPS) sup[k] = {rel: 50, met: SUPS[k].r === 0, off: 0};
+  for (const k in SUPS) sup[k] = {rel: 50, met: SUPS[k].r === 0, off: 0, ct: null, cr: 0, ex: 0};
   S = {v: VERSION, name: o.name || 'Sacha', sur: o.sur || 'Minuit', g: o.g || 'h', look: o.look || 0, start: o.start, city: o.city || 'marseille', y: START_YEAR, m: 0, t: 0, age: 18, gen: 1,
     cash: 0, sale: 0, off: 0, offOn: false, health: 88, happy: 60, stress: 20, malin: 6, resp: 0, grade: 0, heat: 4, dos: 0, dst: 0, addict: 0,
     mum: {rel: 72, know: 4, alive: true, last: 0}, job: null, net: null, legit: null, clean: 0, xp: {best: -1},
     ppl: {}, partner: null, married: false, kids: [], wantKid: false, home: 'mere', homeOwned: false, car: 'pied', lux: {}, inv: {livret: 0, etf: 0, crypto: 0}, edu: {done: {}, cur: null},
     gangs, q, mk, sup, law: {av: 0, rec: 0, prison: 0, jail: null, trial: null, cav: 0, hit: 0, gel: 0, rip: false, elu: false, brac: 0}, debt: null,
-    eco: {infl: 1, conf: 1, crs: 0, grv: 0}, used: {}, seen: {}, flags: {}, arc: {}, ach: {}, log: [], hist: {nw: []}, sms: [], stat: {}, news: null, goal: 0, over: false, savedAt: 0, last: null, tab: 'home', yearStart: 0};
-  return S;
+    eco: {infl: 1, conf: 1, crs: 0, grv: 0}, used: {}, seen: {}, flags: {}, arc: {}, ach: {}, log: [], hist: {nw: []}, sms: [], stat: {}, news: null, goal: 0, over: false, savedAt: 0, last: null, tab: 'home', yearStart: 0, parole: 60};
+  S.flags.nv2 = 1; return S;
 }
 const START_G = {turbo: 'marseille'};
 const cityGang = c => { const a = GKEYS.filter(g => GANGS[g].ci.includes(c) && !S.gangs[g].dead && Object.keys(S.q).some(k => k.startsWith(c + ':') && S.q[k] === g)); return a[0] || GKEYS.find(g => GANGS[g].ci.includes(c) && !S.gangs[g].dead) || pick(liveGangs()); };
@@ -141,7 +143,7 @@ function newGame(o) {
   if (o.start === 'guetteur') {
     S.age = 18; S.sale = 120; S.cash = 80; S.malin = 6;
     startJob(cityGang(c), 0, c);
-    logm('👀 Première nuit comme guetteur pour ' + GANGS[S.job.gang].n + ', ' + CITIES[c].q[S.job.qi] + '.');
+    logm('👀 Première nuit comme guetteur pour ' + loN(GANGS[S.job.gang].n) + ', ' + CITIES[c].q[S.job.qi] + '.');
   } else if (o.start === 'solo') {
     S.age = 21; S.sale = 2600; S.cash = 300; S.malin = 16; S.resp = 6; S.heat = 6; S.home = 'mere'; S.car = 'scoot';
     S.net = newNet(o.netName || pick(NET_NAMES), o.color || 'orange'); openOwn('coin', c); seedStock(1.1); ach('boss');
@@ -183,8 +185,15 @@ function ensure(o) {
     lux: {}, ppl: {}, flags: {}, seen: {}, ach: {}, log: [], hist: {nw: []}, used: {}, kids: [], arc: {}, sms: [], stat: {}, xp: {best: -1}, eco: {infl: 1, conf: 1, crs: 0, grv: 0}};
   for (const k in d) { if (o[k] == null) o[k] = d[k]; else if (typeof d[k] === 'object' && !Array.isArray(d[k])) o[k] = Object.assign({}, d[k], o[k]); }
   for (const k of PKEYS) { if (!o.mk[k]) o.mk[k] = {m: 1, h: [1], sh: null, dem: 1}; if (o.net && !o.net.st[k]) o.net.st[k] = {kg: 0, q: 60, c: 0}; }
-  for (const k of GKEYS) if (!o.gangs[k]) o.gangs[k] = {pow: GANGS[k].pow, rel: 45, war: false, ally: false, dead: false};
-  for (const k in SUPS) if (!o.sup[k]) o.sup[k] = {rel: 50, met: false, off: 0};
+  for (const k of GKEYS) { if (!o.gangs[k]) o.gangs[k] = {pow: GANGS[k].pow, rel: 45, war: false, ally: false, dead: false}; const g = o.gangs[k]; if (!g.mem) g.mem = []; for (const x of ['seen', 'pact']) if (g[x] == null) g[x] = 0; for (const x of ['tax', 'w', 'spy']) if (g[x] === undefined) g[x] = null; }
+  for (const k in SUPS) { if (!o.sup[k]) o.sup[k] = {rel: 50, met: false, off: 0}; const u = o.sup[k]; if (u.ct === undefined) u.ct = null; u.cr = u.cr || 0; u.ex = u.ex || 0; }
+  if (o.parole == null) o.parole = 60;
+  // ce que la grosse mise à jour a ajouté : les anciennes parties le reçoivent en douceur
+  if (o.net) {
+    const n = o.net; n.mq = n.mq || {}; n.prod = Object.assign({serre: null, labo: null}, n.prod); n.seg = Object.assign(newSeg(), n.seg); n.hab = n.hab || []; if (n.house === undefined) n.house = null;
+    for (const f of n.fours) { f.dec = f.dec || {}; if (f.vois == null) f.vois = 50; f.cons = f.cons || 'n'; if (f.dm === undefined) f.dm = null; }
+  }
+  if (o.law.jail) jailDef(o.law.jail, o);
   for (const c of CKEYS) CITIES[c].q.forEach((_, i) => { if (o.q[qk(c, i)] === undefined) o.q[qk(c, i)] = null; });
   return o;
 }

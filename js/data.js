@@ -10,12 +10,20 @@ const SEASON = [0.93, 0.94, 0.98, 1, 1.03, 1.07, 1.09, 1.07, 1, 1, 0.98, 1.06];
 const PRODS = {
   shit:  {n: 'Shit',  e: '🟫', c: '#8a5a34', t: 30, f: 0.40, pk: 200,  h: 0.9, r: 0, dg: 0.1, d: 'Le classique. Petite marge, grosse file d’attente.'},
   beuh:  {n: 'Beuh',  e: '🌿', c: '#4f9a4a', t: 35, f: 0.44, pk: 240,  h: 0.9, r: 0, dg: 0.1, d: 'Les clients sont prêts à payer un peu plus. Et à discuter beaucoup plus.'},
+  cbd:   {n: 'CBD',   e: '🍃', c: '#86b86a', t: 18, f: 0.42, pk: 260,  h: 0,   r: 0, dg: 0,   d: 'Légal. Oui, légal. Personne n’y croit, surtout pas Vasseur.'},
+  champi:{n: 'Champis', e: '🍄', c: '#c98d5a', t: 32, f: 0.34, pk: 420, h: 0.7, r: 1, dg: 0.5, d: 'Artistes, randonneurs, étudiants en philo. Ils reviennent changés.'},
+  proto: {n: 'Proto', e: '🎈', c: '#e8b04a', t: 25, f: 0.36, pk: 90,   h: 0.8, r: 1, dg: 1.1, d: 'Des ballons, des rires, et des jambes qui ne suivent plus.'},
   ecsta: {n: 'Ecsta', e: '💊', c: '#e0559a', t: 30, f: 0.29, pk: 800,  h: 1.0, r: 1, dg: 1.0, d: 'Le week-end, les festivals, les soirées. Et parfois les pompiers.'},
   coke:  {n: 'Coke',  e: '❄️', c: '#9db4c8', t: 60, f: 0.46, pk: 1000, h: 1.3, r: 2, dg: 0.9, d: 'Le plus gros billet. Les plus gros ennuis aussi.'},
   keta:  {n: 'Kéta',  e: '🐴', c: '#6f8fd6', t: 40, f: 0.35, pk: 700,  h: 1.0, r: 2, dg: 1.2, d: 'Clientèle de soirée, malaises réguliers.'},
-  hero:  {n: 'Héro',  e: '🕳️', c: '#6b4a3a', t: 40, f: 0.40, pk: 800,  h: 1.6, r: 3, dg: 2.4, d: 'Ça rapporte et ça détruit. Même tes gars baissent les yeux.'}
+  mmc:   {n: '3-MMC', e: '🧪', c: '#b07ad6', t: 38, f: 0.30, pk: 900,  h: 1.1, r: 2, dg: 1.5, d: 'Un chiffre, trois lettres, et des gens qui ne dorment plus.'},
+  hero:  {n: 'Héro',  e: '🕳️', c: '#6b4a3a', t: 40, f: 0.40, pk: 800,  h: 1.6, r: 3, dg: 2.4, d: 'Ça rapporte et ça détruit. Même tes gars baissent les yeux.'},
+  maison:{n: 'Création maison', e: '✨', c: '#f07a24', t: 44, f: 0.30, pk: 600, h: 1.2, r: 2, dg: 1.2, d: 'Sortie de ton labo. Personne d’autre n’en a. Personne ne sait trop ce que c’est.'}
 };
 const PKEYS = Object.keys(PRODS);
+const NEWP = ['cbd', 'champi', 'proto', 'mmc', 'maison'];   // une carte trop longue divise un peu la file
+// nom d’un produit au milieu d’une phrase : « du shit », mais « du CBD »
+const pn = k => /[A-Z]{2}/.test(PRODS[k].n) || k === 'maison' ? PRODS[k].n : PRODS[k].n.toLowerCase();
 const PRIXS = [[0.8, 'Cassé'], [0.9, 'Bas'], [1, 'Normal'], [1.15, 'Haut'], [1.3, 'Salé']];
 const COUPES = [
   {n: 'Pure', d: 'Clients fidèles, bonnes notes.', q: 0, v: 1},
@@ -27,17 +35,17 @@ const COUPES = [
 // base = clients/mois, cap = capacité max, crew = petites mains, p = mise de départ, fx = frais, x = exposition aux flics, bk = panier
 const KINDS = {
   coin:  {n: 'Coin de rue',            e: '🚏', base: 215,   cap: 300,   crew: 2,  p: 4000,   fx: 150,   x: 0.6,  bk: 1,    r: 0, d: 'Un banc, une sacoche, deux gars. Tout le monde a commencé là.',
-          mix: {shit: 0.6, beuh: 0.42, ecsta: 0.05, coke: 0.05, keta: 0.02, hero: 0.02}},
+          mix: {shit: 0.6, beuh: 0.42, ecsta: 0.05, coke: 0.05, keta: 0.02, hero: 0.02, cbd: 0.1, champi: 0.03, proto: 0.06, mmc: 0.01, maison: 0.04}},
   hall:  {n: 'Hall d’immeuble',        e: '🏢', base: 900,   cap: 1250,  crew: 6,  p: 22000,  fx: 900,   x: 1,    bk: 1,    r: 1, d: 'Chaises pliantes, digicode cassé, odeur de grec.',
-          mix: {shit: 0.5, beuh: 0.36, ecsta: 0.07, coke: 0.2, keta: 0.04, hero: 0.09}},
+          mix: {shit: 0.5, beuh: 0.36, ecsta: 0.07, coke: 0.2, keta: 0.04, hero: 0.09, cbd: 0.08, champi: 0.05, proto: 0.09, mmc: 0.03, maison: 0.05}},
   livr:  {n: 'Centrale de livraison',  e: '🛵', base: 1350,  cap: 1900,  crew: 8,  p: 65000,  fx: 2500,  x: 0.55, bk: 1.12, r: 1, d: 'Des téléphones qui sonnent et des scooters partout. Peu visible, bons paniers.',
-          mix: {shit: 0.28, beuh: 0.4, ecsta: 0.12, coke: 0.36, keta: 0.1, hero: 0.02}},
+          mix: {shit: 0.28, beuh: 0.4, ecsta: 0.12, coke: 0.36, keta: 0.1, hero: 0.02, cbd: 0.07, champi: 0.09, proto: 0.06, mmc: 0.09, maison: 0.09}},
   soir:  {n: 'Réseau de soirées',      e: '🪩', base: 720,   cap: 1000,  crew: 5,  p: 125000,  fx: 4000,  x: 0.5,  bk: 1.55, r: 2, d: 'Clubs, villas, vestiaires VIP. Des clients qui ne regardent pas les prix.',
-          mix: {shit: 0.05, beuh: 0.12, ecsta: 0.5, coke: 0.55, keta: 0.28, hero: 0}},
+          mix: {shit: 0.05, beuh: 0.12, ecsta: 0.5, coke: 0.55, keta: 0.28, hero: 0, cbd: 0.01, champi: 0.12, proto: 0.22, mmc: 0.24, maison: 0.24}},
   four:  {n: 'Gros four',              e: '🏰', base: 4800,  cap: 6600,  crew: 26, p: 400000, fx: 7000,  x: 1.7,  bk: 1,    r: 2, d: 'File d’attente, barrage de caddies, menu peint sur le mur. Une vraie boutique.',
-          mix: {shit: 0.46, beuh: 0.32, ecsta: 0.06, coke: 0.24, keta: 0.04, hero: 0.13}},
+          mix: {shit: 0.46, beuh: 0.32, ecsta: 0.06, coke: 0.24, keta: 0.04, hero: 0.13, cbd: 0.05, champi: 0.04, proto: 0.09, mmc: 0.04, maison: 0.06}},
   super: {n: 'Supermarché',            e: '🏬', base: 14000, cap: 19000, crew: 70, p: 2600000, fx: 24000, x: 2.7,  bk: 1.02, r: 4, d: 'Trois files, un drive, un parking. Les flics ont leur propre place.',
-          mix: {shit: 0.44, beuh: 0.32, ecsta: 0.08, coke: 0.26, keta: 0.05, hero: 0.12}}
+          mix: {shit: 0.44, beuh: 0.32, ecsta: 0.08, coke: 0.26, keta: 0.05, hero: 0.12, cbd: 0.06, champi: 0.05, proto: 0.08, mmc: 0.05, maison: 0.06}}
 };
 const KIND_ORDER = ['coin', 'hall', 'livr', 'soir', 'four', 'super'];
 
@@ -83,13 +91,15 @@ const GKEYS = Object.keys(GANGS);
 // ---------- Les fournisseurs ----------
 // x = prix, q = qualité, max = kilos par mois, r = grade minimum
 const SUPS = {
-  josette: {n: 'Mamie Josette',         e: '👵', g: 'f', p: ['beuh'],                  x: 0.95, q: 66, max: 5,    r: 0, d: '72 ans, une véranda, la main verte. Te paie en confiture aussi.'},
-  loulou:  {n: 'Loulou la Valise',      e: '🧳', g: 'h', p: ['shit', 'beuh'],          x: 1.02, q: 52, max: 30,   r: 0, d: 'Toujours pressé, toujours en retard.'},
-  morue:   {n: 'Le Capitaine Morue',    e: '⚓', g: 'h', p: ['shit', 'beuh'],          x: 0.86, q: 60, max: 250,  r: 1, d: 'Ancien pêcheur. Le bateau sent toujours le poisson, et c’est voulu.'},
-  cachou:  {n: 'DJ Cachou',             e: '🎧', g: 'h', p: ['ecsta', 'keta'],         x: 1,    q: 64, max: 20,   r: 1, d: 'Parle très fort. Même au téléphone. Surtout au téléphone.'},
+  josette: {n: 'Mamie Josette',         e: '👵', g: 'f', p: ['beuh', 'cbd'],           x: 0.95, q: 66, max: 5,    r: 0, d: '72 ans, une véranda, la main verte. Te paie en confiture aussi.'},
+  loulou:  {n: 'Loulou la Valise',      e: '🧳', g: 'h', p: ['shit', 'beuh', 'cbd'],   x: 1.02, q: 52, max: 30,   r: 0, d: 'Toujours pressé, toujours en retard.'},
+  morue:   {n: 'Le Capitaine Morue',    e: '⚓', g: 'h', p: ['shit', 'beuh', 'proto'], x: 0.86, q: 60, max: 250,  r: 1, d: 'Ancien pêcheur. Le bateau sent toujours le poisson, et c’est voulu.'},
+  cachou:  {n: 'DJ Cachou',             e: '🎧', g: 'h', p: ['ecsta', 'keta', 'mmc'],  x: 1,    q: 64, max: 20,   r: 1, d: 'Parle très fort. Même au téléphone. Surtout au téléphone.'},
+  bergere: {n: 'Bérengère la Bergère',  e: '🐑', g: 'f', p: ['champi', 'cbd'],         x: 0.96, q: 74, max: 40,   r: 1, d: 'Douze moutons, un alpage, et des cueillettes dont elle ne parle pas.'},
+  gege:    {n: 'Gégé Ballon',           e: '🎈', g: 'h', p: ['proto'],                 x: 0.95, q: 60, max: 400,  r: 1, d: 'Ancien animateur d’anniversaires. Il sait encore faire le caniche.'},
   baronne: {n: 'La Baronne',            e: '🎩', g: 'f', p: ['coke'],                  x: 1,    q: 80, max: 40,   r: 2, d: 'Un titre de noblesse, des dettes de jeu et un avion privé.'},
-  sourire: {n: 'Docteur Sourire',       e: '🦷', g: 'h', p: ['keta', 'hero', 'ecsta'], x: 0.94, q: 70, max: 60,   r: 3, d: 'Ancien dentiste. Il sourit tout le temps, c’est ça le problème.'},
-  brouil:  {n: 'Monsieur Brouillard',   e: '🌫️', g: 'h', p: PKEYS,                     x: 0.74, q: 84, max: 6000, r: 4, d: 'Personne n’a jamais vu son visage. Il connaît le tien.'}
+  sourire: {n: 'Docteur Sourire',       e: '🦷', g: 'h', p: ['keta', 'hero', 'ecsta', 'mmc'], x: 0.94, q: 70, max: 60,   r: 3, d: 'Ancien dentiste. Il sourit tout le temps, c’est ça le problème.'},
+  brouil:  {n: 'Monsieur Brouillard',   e: '🌫️', g: 'h', p: PKEYS.filter(k => k !== 'maison'), x: 0.74, q: 84, max: 6000, r: 4, d: 'Personne n’a jamais vu son visage. Il connaît le tien.'}
 };
 
 // ---------- Les planques ----------
@@ -110,7 +120,8 @@ const ROLES = {
   chauf:  {n: 'Pilote',              nf: 'Pilote',                e: '🏎️', sal: 2000, d: 'Tes convois passent mieux'},
   compta: {n: 'Comptable',           nf: 'Comptable',             e: '🧮', sal: 2600, d: 'Blanchit plus, prend moins au passage'},
   nego:   {n: 'Négociateur',         nf: 'Négociatrice',          e: '🗣️', sal: 2100, d: 'Fournisseurs moins chers, gangs plus calmes'},
-  nourr:  {n: 'Nourrice',            nf: 'Nourrice',              e: '🗝️', sal: 1500, d: 'Garde la planque : tu perds beaucoup moins en cas de perquisition'}
+  nourr:  {n: 'Nourrice',            nf: 'Nourrice',              e: '🗝️', sal: 1500, d: 'Garde la planque : tu perds beaucoup moins en cas de perquisition'},
+  atel:   {n: 'Chef d’atelier',      nf: 'Cheffe d’atelier',      e: '🧑‍🌾', sal: 2300, d: 'Fait tourner la serre et le labo : meilleure qualité, moins de pannes'}
 };
 const RKEYS = Object.keys(ROLES);
 
@@ -140,6 +151,7 @@ const RANKS = [
 // ---------- Les façades (cap = argent blanchi par mois, com = commission, inc = bénéfice légal) ----------
 const FRONTS = {
   barber: {n: 'Barber shop',                    e: '💈', p: 25000,    cap: 7000,    inc: 700,    r: 0, d: 'Douze fauteuils, deux clients, une caisse pleine.'},
+  cbd:    {n: 'Boutique de CBD',                e: '🍃', p: 38000,    cap: 10500,   inc: 1000,   r: 0, d: 'Tout est légal dedans. C’est ça qui rend Vasseur folle.'},
   epic:   {n: 'Épicerie de nuit',               e: '🏪', p: 55000,    cap: 15000,   inc: 1500,   r: 1, d: 'Ouverte quand tout est fermé. Pratique.'},
   kebab:  {n: 'Kebab',                          e: '🥙', p: 80000,    cap: 21000,   inc: 2400,   r: 1, d: 'Officiellement, tu vends 900 kebabs par jour.'},
   lavage: {n: 'Station de lavage',              e: '🚿', p: 130000,   cap: 36000,   inc: 3600,   r: 1, d: 'Même quand il pleut, le carnet est complet.'},
@@ -344,5 +356,9 @@ const ACH = [
   ['guet', '👀', 'Œil de lynx', 'Faire 90 ou plus au guet'], ['gofast', '🏎️', 'Pied au plancher', 'Finir un convoi sans une rayure'], ['avis', '⭐', 'Cinq étoiles', 'Un terrain noté 4,6 ou plus'],
   ['samu', '🚑', 'Quelqu’un de bien', 'Rester auprès d’un client en danger'], ['mere', '🌷', 'Bon fils, bonne fille', 'Relation avec ta mère à 95'], ['petit', '🎒', 'Pas lui', 'Éloigner un gamin du hall'],
   ['love', '💘', 'Cœur pris', 'Être en couple'], ['mariage', '💍', 'Oui, je le veux', 'Te marier'], ['parent', '👶', 'Parent', 'Avoir un enfant'], ['tigre', '🐅', 'Câlin', 'Adopter un tigre. Mauvaise idée.'], ['bac', '📗', 'Mention passable', 'Avoir ton bac'],
-  ['range', '🌅', 'Rangé des voitures', 'Quitter le milieu'], ['clean', '🧡', 'La vraie vie', 'Tenir deux ans rangé'], ['heir', '🧬', 'Dynastie', 'Continuer avec ton héritier'], ['kevin', '🫂', 'Client numéro un', 'Aider Kévin à s’en sortir'], ['disque', '🎙️', 'Disque d’or', 'Produire un album qui cartonne']
+  ['range', '🌅', 'Rangé des voitures', 'Quitter le milieu'], ['clean', '🧡', 'La vraie vie', 'Tenir deux ans rangé'], ['heir', '🧬', 'Dynastie', 'Continuer avec ton héritier'], ['kevin', '🫂', 'Client numéro un', 'Aider Kévin à s’en sortir'], ['disque', '🎙️', 'Disque d’or', 'Produire un album qui cartonne'],
+  ['marque', '🏷️', 'Marque déposée', 'Lancer ta première marque'], ['atelier', '🌱', 'Fait maison', 'Ouvrir ta serre ou ton labo'], ['creation', '✨', 'Signé toi', 'Sortir ta propre création du labo'], ['client', '🧡', 'Un client en moins', 'Aider un habitué à s’en sortir'],
+  ['marin', '⚓', 'Pied marin', 'Finir un convoi en mer sans un choc'], ['lacets', '🏔️', 'Roi des lacets', 'Finir la montagne sans toucher la barrière'], ['soiree', '🌙', 'Physionomiste', 'Faire 90 ou plus à la soirée'], ['voisins', '🪴', 'Voisin de l’année', 'Un terrain à 90 de voisinage'],
+  ['nego', '🤝', 'Langue d’or', 'Un accord à 90 ou plus avec un chef'], ['manches', '🥊', 'Trois à zéro', 'Gagner une guerre sans perdre une manche'], ['judas', '🗡️', 'Trente deniers', 'Trahir un allié'], ['infil', '🕵️', 'Six mois sous un faux nom', 'Garder un infiltré six mois chez un rival'],
+  ['clan', '🃏', 'Ton banc dans la cour', 'Rejoindre un clan en prison'], ['nouilles', '🍜', 'Baron des nouilles', 'Avoir 100 paquets de nouilles']
 ];

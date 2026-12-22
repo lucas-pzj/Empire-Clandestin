@@ -2,18 +2,19 @@
 // ===================== LES MINI-JEUX : le guet et le convoi (dessinés sur un canvas) =====================
 let GM = null;   // la partie en cours : {step(dt), draw(ctx), tap(x, y), over, res}
 const GMI = {};  // images des personnages
-function svgImg(key, w, h, inner) { if (GMI[key]) return GMI[key]; const i = new Image(); i.width = w * 3; i.height = h * 3; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * 3}" height="${h * 3}" viewBox="0 0 ${w} ${h}">${inner}</svg>`); GMI[key] = i; return i; }
+function svgImg(key, w, h, inner, z) { if (GMI[key]) return GMI[key]; z = z || 3; const i = new Image(); i.width = w * z; i.height = h * z; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * z}" height="${h * z}" viewBox="0 0 ${w} ${h}">${inner}</svg>`); GMI[key] = i; return i; }
 function gameOpen(o) {
   const el = $('#game'); if (!el) { o.done({quit: 1, score: 0}); return; }
   el.hidden = false; document.body.classList.add('lock');
   el.innerHTML = `<div class="mid"><div class="em">${o.e}</div><h2>${o.t}</h2>${o.x}<button class="bigb" id="gm-go">C’est parti</button><button class="bigb s" id="gm-no">Laisser tomber</button></div>`;
-  const close = r => { cancelAnimationFrame(raf); GM = null; el.hidden = true; el.innerHTML = ''; document.body.classList.remove('lock'); window.removeEventListener('resize', size); o.done(r); };
+  const close = r => { cancelAnimationFrame(raf); GM = null; el.hidden = true; el.innerHTML = ''; document.body.classList.remove('lock'); window.removeEventListener('resize', size); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); window.removeEventListener('blur', up); o.done(r); };
+  const up = () => { if (GM && GM.up) GM.up(); };
   let raf = 0, cv, cx, W = 0, H = 0, last = 0, cd = 0;
   const size = () => { if (!cv) return; const b = cv.parentNode.getBoundingClientRect(), d = Math.min(2.5, window.devicePixelRatio || 1); W = Math.max(200, b.width); H = Math.max(200, b.height); cv.width = W * d; cv.height = H * d; cv.style.width = W + 'px'; cv.style.height = H + 'px'; cx.setTransform(d, 0, 0, d, 0, 0); if (GM) GM.size(W, H); };
   $('#gm-no').onclick = () => close({quit: 1, score: 0, none: 1});
   $('#gm-go').onclick = () => {
     sonGo(); el.innerHTML = `<div class="gt"><b id="gm-s">0</b><span class="tb"><i id="gm-b" style="width:100%"></i></span><span id="gm-l"></span><button id="gm-q" aria-label="Quitter">✕</button></div><div class="gs"><canvas id="gm-c"></canvas><div class="cdw" id="gm-cd"></div></div><p class="gh" id="gm-h">${o.h}</p>`;
-    cv = $('#gm-c'); cx = cv.getContext('2d'); GM = o.make(); size(); window.addEventListener('resize', size); $('#gm-q').onclick = () => { GM.over = 1; GM.res.quit = 1; };
+    cv = $('#gm-c'); cx = cv.getContext('2d'); GM = o.make(); size(); window.addEventListener('resize', size); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); window.addEventListener('blur', up); $('#gm-q').onclick = () => { GM.over = 1; GM.res.quit = 1; };
     const pt = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     cv.addEventListener('pointerdown', e => { e.preventDefault(); if (cd <= 0 && GM) GM.tap(...pt(e)); }); cv.addEventListener('pointermove', e => { if (GM && GM.move && cd <= 0 && (e.buttons || e.pointerType === 'touch')) GM.move(...pt(e)); });
     GM.key = k => {}; cd = 2.7; let shown = 9;
@@ -27,7 +28,8 @@ function gameOpen(o) {
     raf = requestAnimationFrame(loop);
   };
 }
-document.addEventListener('keydown', e => { if (GM && GM.arrow && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); GM.arrow(e.key === 'ArrowLeft' ? -1 : 1); } });
+document.addEventListener('keydown', e => { if (GM && GM.arrow && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); GM.arrow(e.key === 'ArrowLeft' ? -1 : 1); } if (GM && (e.key === ' ' || e.key === 'ArrowUp')) { e.preventDefault(); if (GM.space) GM.space(); } });
+document.addEventListener('keyup', e => { if (GM && GM.up && [' ', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(e.key)) GM.up(); });
 
 // ---------- Le guet ----------
 const EARP = '<path d="M34.500 25q4 3 2 9" stroke="#fff" stroke-width="1.800" fill="none"/><circle cx="34" cy="24.500" r="1.900" fill="#fff"/>', SUNG = '<path d="M14.500 21h8.500q1 5-4 5t-4.500-5zM25 21h8.500q1 5-4 5t-4.500-5z" fill="#101116"/><path d="M22 22h4" stroke="#101116" stroke-width="1.400"/>';
