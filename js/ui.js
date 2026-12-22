@@ -71,7 +71,7 @@ function alertsHtml() {
     for (const k of liveGangs()) { const g = S.gangs[k]; if (g.war && !S.used['wr' + k]) { const w = warO(k); a.push(['bad', '⚔️ Contre ' + GANGS[k].c + ' : manche ' + w.n + ' (' + w.a + ' à ' + w.b + ')', 'g:' + k]); } else if (g.spy && g.spy.cov < 34) a.push(['bad', '🕵️ La couverture de ' + first(PP(g.spy.id)) + ' craque', 'g:' + k]); }
     for (const f of n.fours) if (f.dm) a.push(['mid', '🏘️ ' + voisP(f, VDEM[f.dm.i].w).n + ' a une demande', 'd:' + f.id]);
     for (const k of Object.keys(n.mq)) if (n.mq[k].fk && !(brasOn('arg') && n.mq[k].fk.t < 2)) a.push(['mid', '🏷️ On copie « ' + n.mq[k].n + ' »', 'c:marq']);
-    if (n.crew.length && n.fours.length > 1 && !bras()) a.push(['mid', '🤝 Nomme un bras droit : il règle les demandes à ta place', 'bras']);
+    if (n.crew.length && n.fours.length > 1 && !bras() && !(S.t - (S.flags.bdno == null ? -99 : S.flags.bdno) < 12)) a.push(['mid', '🤝 Nomme un bras droit : il règle les demandes à ta place', 'bras']);
     for (const p of n.crew.filter(p => storyDue(p) && !isBras(p)).slice(0, 1)) a.push(['mid', '💬 ' + first(p) + ' veut te parler', 's:' + p.id]);
     for (const p of n.crew) if (p.loy < 28 && !p.spy && !(p.off > 0) && crewWhy(p).length) { a.push(['mid', '🐍 ' + first(p) + ' évite ton regard', 'p:' + p.id]); break; }
     for (const h of n.hab) if (h.et < 34) { a.push(['mid', '🧡 ' + first(h) + ' ' + habW(h.et).toLowerCase(), 'h:' + h.id]); break; }

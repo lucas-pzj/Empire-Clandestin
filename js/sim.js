@@ -230,7 +230,7 @@ const GOALS = [
   {k: 'j5', c: () => !!S.job, t: 'Devenir bras droit', d: 'Le trône n’est plus très loin.', v: () => [S.job ? S.job.rank : 9, 6], r: {resp: 30}},
   {k: 'n1', c: () => !!S.net, t: 'Tenir 2 terrains', d: 'Onglet Business : ouvre dans un quartier libre.', v: () => [fours().length, 2], r: {resp: 8, sale: 800}},
   {k: 'n2', c: () => !!S.net, t: 'Recruter un proche', d: 'Un gérant, un gros bras, un chef des guetteurs…', v: () => [S.net ? S.net.crew.length : 0, 1], r: {resp: 6}},
-  {k: 'b1', c: () => !!(S.net && S.net.crew.length), t: 'Nommer un bras droit', d: 'Onglet Équipe. Il règle les demandes et fait tourner la maison.', v: () => [bras() ? 1 : 0, 1], r: {resp: 8}},
+  {k: 'b1', c: () => !!(S.net && S.net.crew.length && S.flags.bdno == null), t: 'Nommer un bras droit', d: 'Onglet Équipe. Il règle les demandes et fait tourner la maison.', v: () => [bras() ? 1 : 0, 1], r: {resp: 8}},
   {k: 'm1', c: () => !!(S.net && S.net.fours.length), t: 'Aménager un terrain', d: 'Business, touche un terrain, puis « La déco » : deux éléments.', v: () => [Math.max(0, ...fours().map(decN)), 2], r: {resp: 6, sale: 400}},
   {k: 'n3', c: () => !!S.net, t: 'Devenir dealer installé', d: 'Le respect monte chaque mois avec tes terrains et tes coups.', v: () => [S.resp, RG[1].r], r: {sale: 2000}},
   {k: 'n4', c: () => !!S.net, t: 'Ouvrir une façade', d: 'Un barber shop suffit pour commencer à blanchir.', v: () => [S.net ? sum(Object.values(S.net.fronts)) : 0, 1], r: {resp: 10}},

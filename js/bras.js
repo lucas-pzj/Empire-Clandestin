@@ -26,7 +26,7 @@ function brasPick() {
   const n = S.net; if (!n) return null; const B = n.bd, l = n.crew.filter(p => !(p.off > 0) && !p.spy).sort((a, b) => bdFit(b) - bdFit(a));
   if (!l.length) return {e: '🤝', cat: 'team', title: 'Ton bras droit', text: '<p>Il te faut d’abord quelqu’un dans l’équipe. N’importe qui, tant que tu lui fais confiance.</p>', choices: [{l: '🤫 Recruter quelqu’un', dis: S.law.prison > 0 ? 'Impossible depuis ta cellule' : false, f: () => recruitModal()}, {l: 'Plus tard'}]};
   return {e: '🤝', cat: 'team', title: 'Qui, comme bras droit ?', text: `<p>Il garde son poste, et il règle le reste à ta place. Plus il a d’étoiles, plus il en fait chaque mois.</p><p class="mut sm">Une seule personne à bien traiter, au lieu de toute l’équipe. Supplément : <b>${fmt(bdPay())}</b> par mois.</p>`,
-    choices: l.slice(0, 8).map((p, i) => ({l: ROLES[p.role].e + ' ' + p.n, s: '★'.repeat(p.sk) + ' · ' + loyG(p) + (i === 0 ? ' · le meilleur choix' : ''), dis: B.id === p.id ? (p.g === 'f' ? 'Déjà nommée' : 'Déjà nommé') : false, f: () => brasSet(p)})).concat([{l: 'Plus tard'}])};
+    choices: l.slice(0, 8).map((p, i) => ({l: ROLES[p.role].e + ' ' + p.n, s: '★'.repeat(p.sk) + ' · ' + loyG(p) + (i === 0 ? ' · le meilleur choix' : ''), dis: B.id === p.id ? (p.g === 'f' ? 'Déjà nommée' : 'Déjà nommé') : false, f: () => brasSet(p)})).concat([{l: B.id ? 'On ne change rien' : 'Plus tard', f: () => { if (!B.id) S.flags.bdno = S.t; return null; }}])};
 }
 function brasSet(p) {
   const B = S.net.bd, o = bras(); if (o && o !== p) { o.loy = clamp(o.loy - 7); remember(o, 'Tu as donné ma place à ' + first(p)); }
