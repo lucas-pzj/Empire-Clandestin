@@ -194,7 +194,7 @@ function cameMonth() {
   for (const k of Object.keys(n.mq)) {
     const m = n.mq[k], on = n.menu[k] && n.st[k].kg >= 0 && n.fours.length, t = on ? clamp((qOf(k) - 42) * 1.05 + (aR - 3) * 15 + 14, 0, 97) : 0; m.rep = clamp(m.rep + (t - m.rep) * 0.055 - (m.fk ? 2.6 : 0)); S.dos = clamp(S.dos + m.rep * 0.0035);
     if (m.fk) { m.fk.t++; if (m.fk.t > 9) { m.fk = null; note('🏷️ Les fausses « ' + m.n + ' » ont disparu toutes seules.'); } }
-    else if (m.rep > 34 && !jail && liveGangs().length && S.t - (S.seen.fake || -99) > 14 && chance(0.05)) { S.seen.fake = S.t; m.fk = {g: pick(liveGangs().filter(g => !S.gangs[g].ally).concat(liveGangs())), t: 0}; pushModal(fakeModal(k)); }
+    else if (m.rep > 34 && !jail && liveGangs().length && S.t - (S.seen.fake || -99) > 14 && chance(0.05)) { S.seen.fake = S.t; m.fk = {g: pick(liveGangs().filter(g => !S.gangs[g].ally).concat(liveGangs())), t: 0}; if (!brasOn('arg')) pushModal(fakeModal(k)); }
   }
   // ta création
   if (n.house && !n.house.ok && --n.house.t <= 0) { n.house.t = 0; pushModal(houseReady()); }
@@ -216,15 +216,15 @@ function cameMonth() {
 
 // ---------- Le conseil de l'équipe : deux ou trois décisions, un bouton ----------
 function cameTips() {
-  const n = S.net, o = []; if (!n || !n.fours.length) return o;
-  for (const k of Object.keys(n.mq)) if (n.mq[k].fk) o.push({t: 'Quelqu’un copie « ' + n.mq[k].n + ' ».', b: 'Régler ça', m: () => fakeModal(k)});
+  const n = S.net, o = [], bd = brasOn('arg'); if (!n || !n.fours.length) return o;
+  for (const k of Object.keys(n.mq)) if (n.mq[k].fk && !(bd && n.mq[k].fk.t < 2)) o.push({t: 'Quelqu’un copie « ' + n.mq[k].n + ' ».', b: 'Régler ça', m: () => fakeModal(k)});
   const ws = SKEYS.map(s => [s, SEG[s].like.filter(k => canSell(k) && !n.menu[k])]).filter(x => x[1].length).sort((a, b) => n.seg[a[0]] - n.seg[b[0]])[0];
   if (ws && ws[1][0] !== 'hero') { const k = ws[1][0]; o.push({t: SEG[ws[0]].e + ' ' + SEG[ws[0]].n + ' : « ' + PRODS[k].n + ', vous en avez ? »', b: 'L’ajouter', f: () => { n.menu[k] = 1; return PRODS[k].n + ' : sur la carte dès ce mois-ci.'; }}); }
   if (n.coupe === 2) o.push({t: 'La coupe charcutée abîme les clients, et la réputation.', b: 'Alléger', f: () => { n.coupe = 1; return 'On revient à « allongée ».'; }});
-  if (n.miss === 'place') { const i = n.stash + 1; if (STASH[i]) o.push({t: 'La planque déborde : on rate des ventes.', b: 'Changer', m: () => A.planque.f()}); }
+  if (n.miss === 'place' && !bd) { const i = n.stash + 1; if (STASH[i]) o.push({t: 'La planque déborde : on rate des ventes.', b: 'Changer', m: () => A.planque.f()}); }
   const k0 = PKEYS.filter(k => n.menu[k] && !n.mq[k] && canSell(k) && qOf(k) >= 58)[0]; if (k0 && Object.keys(n.mq).length < mqMax() && canPay(mqCost() * 1.6)) o.push({t: PRODS[k0].e + ' ' + PRODS[k0].n + ' : la qualité est là, il manque un nom.', b: 'Créer', m: () => { MQD = {k: k0, n: pick(MQN), lo: pick(LKEYS), c: n.color}; return mqForm(); }});
-  for (const a of ['serre', 'labo']) { const D = ATEL[a], x = n.prod[a]; if (!x && S.grade >= D.r && canPay(inf(D.p[0]) * 1.5) && !o.some(q => q.at)) o.push({at: 1, t: a === 'serre' ? '🌱 Une serre à nous, et la beuh coûte moitié moins cher.' : '⚗️ Et si on avait notre propre labo ?', b: 'Voir', m: () => atelBuy(a)}); else if (x && x.et < 38) o.push({t: D.e + ' ' + D.n + ' tousse. Ça va lâcher.', b: 'Réparer', m: () => atelModal(a)}); }
-  const u = Object.keys(S.sup).filter(s => supOk(s) && !(S.sup[s].ct && S.sup[s].ct.t > 0) && SUPS[s].p.some(k => n.menu[k]) && !S.used['ng' + s]).sort((a, b) => S.sup[b].rel - S.sup[a].rel)[0]; if (u && S.t > 2 && S.sup[u].rel >= 48) o.push({t: SUPS[u].e + ' ' + SUPS[u].n + ' : pas de contrat en ce moment.', b: 'Négocier', m: () => negoGoals('sup', u)});
+  for (const a of ['serre', 'labo']) { const D = ATEL[a], x = n.prod[a]; if (!x && S.grade >= D.r && canPay(inf(D.p[0]) * 1.5) && !o.some(q => q.at)) o.push({at: 1, t: a === 'serre' ? '🌱 Une serre à nous, et la beuh coûte moitié moins cher.' : '⚗️ Et si on avait notre propre labo ?', b: 'Voir', m: () => atelBuy(a)}); else if (x && x.et < 38 && !bd) o.push({t: D.e + ' ' + D.n + ' tousse. Ça va lâcher.', b: 'Réparer', m: () => atelModal(a)}); }
+  const u = Object.keys(S.sup).filter(s => supOk(s) && !(S.sup[s].ct && S.sup[s].ct.t > 0) && SUPS[s].p.some(k => n.menu[k]) && !S.used['ng' + s]).sort((a, b) => S.sup[b].rel - S.sup[a].rel)[0]; if (u && !bd && S.t > 2 && S.sup[u].rel >= 48) o.push({t: SUPS[u].e + ' ' + SUPS[u].n + ' : pas de contrat en ce moment.', b: 'Négocier', m: () => negoGoals('sup', u)});
   const hb = n.hab.filter(h => h.et < 40)[0]; if (hb) o.push({t: '🧡 ' + first(hb) + ' ' + habW(hb.et).toLowerCase() + '.', b: 'Aller voir', m: () => habModal(hb.id)});
   return S.law.prison > 0 ? [] : o.slice(0, 3);
 }

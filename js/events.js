@@ -17,12 +17,12 @@ function evModal(ev) {
 function monthEvents() {
   if (S.law.prison > 0) return; arcMonth(); if (Q.length > 2) return;
   const pool = EVENTS.filter(ev => { try { return ev.c() && (S.seen[ev.id] == null || S.t - S.seen[ev.id] >= ev.cd); } catch (e) { return false; } });
-  let n = chance(0.86) ? 1 : 0; if (Q.length === 0 && chance(0.34)) n++;
+  const bd = brasOn('dem'); let n = chance(bd ? 0.74 : 0.86) ? 1 : 0; if (Q.length === 0 && chance(bd ? 0.2 : 0.34)) n++;
   if (bs() && S.t > 2 && S.t - (S.seen.gal == null ? -9 : S.seen.gal) >= 3 && chance(0.32)) { const g = galereModal(); if (g) { pushModal(g); n = Math.max(0, n - 1); } }
   const W = ev => Math.max(0, typeof ev.w === 'function' ? ev.w() : ev.w);
   for (let i = 0; i < n && pool.length; i++) {
     let r = Math.random() * sum(pool, W), ev = pool[pool.length - 1]; for (const e of pool) { r -= W(e); if (r <= 0) { ev = e; break; } }
-    pool.splice(pool.indexOf(ev), 1); let m = null; try { m = evModal(ev); } catch (e) { m = null; if (typeof window === 'undefined' || !window.document) console.error(ev.id, e); }
+    pool.splice(pool.indexOf(ev), 1); if (bdTake(ev)) { S.seen[ev.id] = S.t; continue; } let m = null; try { m = evModal(ev); } catch (e) { m = null; if (typeof window === 'undefined' || !window.document) console.error(ev.id, e); }
     if (m) { S.seen[ev.id] = S.t; pushModal(m); }
   }
 }

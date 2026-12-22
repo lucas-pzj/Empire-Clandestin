@@ -24,8 +24,8 @@ function jailDef(j) {
 function startJail() {
   if (S.law.jail) return; JSUB = 'cell';
   S.law.jail = jailDef({resp: 12 + S.grade * 10 + (S.job ? S.job.rank * 4 : 0), tens: 30, prot: null, biz: 0, stash: 0, esc: 0, tel: 0, tot: S.law.prison, codet: {id: 'co' + uid(), g: S.g, n: S.g === 'f' ? pick(PRENOMS_F) : pick(PRENOMS_H), e: S.g === 'f' ? pick(FACES_F) : pick(FACES_H), age: ri(28, 60), k: pick(['un faux-monnayeur qui se trompait de couleur', 'un ancien prof de maths qui compte tout', 'un braqueur de boulangeries, allergique au gluten', 'un pirate informatique sans ordinateur', 'un pickpocket qui te rend tes affaires', 'un voleur de vélos qui rêve du Tour de France']).replace(/^un ([^ ]+)/, (m, w) => S.g === 'f' ? 'une complice d’' + m : m), rel: 45, mood: 60, nrj: 60}});
-  // qui tient la maison dès le premier soir : le plus sûr de l'équipe
-  if (S.net) { const l = S.net.crew.filter(p => !(p.off > 0)).sort((a, b) => b.loy + b.sk * 6 - a.loy - a.sk * 6)[0]; if (l) { S.law.jail.boss = l.id; S.law.jail.news = first(l) + ' s’est assis' + (l.g === 'f' ? 'e' : '') + ' sur ta chaise. Sur le bord, par respect.'; } }
+  // qui tient la maison dès le premier soir : ton bras droit, sinon le plus sûr de l'équipe
+  if (S.net) { const l = brasHere() || S.net.crew.filter(p => !(p.off > 0)).sort((a, b) => b.loy + b.sk * 6 - a.loy - a.sk * 6)[0]; if (l) { S.law.jail.boss = l.id; S.law.jail.news = first(l) + ' s’est assis' + (l.g === 'f' ? 'e' : '') + ' sur ta chaise. Sur le bord, par respect.'; } }
 }
 const interim = () => { const j = S.law.jail; return S.law.prison > 0 && j && j.boss && S.net ? S.net.crew.find(p => p.id === j.boss && !(p.off > 0)) || null : null; };
 // ce qui s'évapore pendant ton absence
@@ -77,7 +77,7 @@ function clanModal(c) {
 // ---------- Dehors : quelqu'un tient la maison ----------
 function interimModal() {
   const j = S.law.jail; if (!j || !S.net) return null;
-  return {e: '🪑', cat: 'team', title: 'Qui tient la maison ?', text: '<p class="mut">Quelqu’un de doué limite les pertes. Quelqu’un de loyal te rendra la chaise. Quelqu’un que tu as négligé… peut-être pas.</p>', choices: S.net.crew.filter(p => !(p.off > 0)).sort((a, b) => b.loy - a.loy).slice(0, 9).map(p => ({l: ROLES[p.role].e + ' ' + p.n + (j.boss === p.id ? ' ✓' : ''), s: '★'.repeat(p.sk) + ' · ' + loyW(p.loy), dis: j.boss === p.id ? ' ' : false, f: () => { j.boss = p.id; p.loy = clamp(p.loy + 4); return G(p, '{p} prend ta chaise. [Il/Elle] a promis de ne pas régler la hauteur.'); }})).concat([F0])};
+  return {e: '🪑', cat: 'team', title: 'Qui tient la maison ?', text: '<p class="mut">Quelqu’un de doué limite les pertes. Quelqu’un de loyal te rendra la chaise. Quelqu’un que tu as négligé… peut-être pas.</p>', choices: S.net.crew.filter(p => !(p.off > 0)).sort((a, b) => b.loy - a.loy).slice(0, 9).map(p => ({l: ROLES[p.role].e + ' ' + p.n + (j.boss === p.id ? ' ✓' : ''), s: '★'.repeat(p.sk) + ' · ' + loyG(p), dis: j.boss === p.id ? ' ' : false, f: () => { j.boss = p.id; p.loy = clamp(p.loy + 4); return G(p, '{p} prend ta chaise. [Il/Elle] a promis de ne pas régler la hauteur.'); }})).concat([F0])};
 }
 act('telJ', {l: 'Faire passer un message', d: 'Beaucoup moins de pertes ce mois-ci', max: 1, jail: true, ok: () => inJail() !== true ? inJail() : S.net ? true : 'Tu n’as pas de réseau', f: () => { S.law.jail.tel = 1; return chance(0.14) ? J({tens: 10, stress: 5, dos: 3}, 'Le gardien a trouvé le téléphone dans la purée. Tes ordres étaient déjà passés.') : 'Message reçu dehors. Avec un cœur. Étrange.'; }});
 function throneModal(p) {

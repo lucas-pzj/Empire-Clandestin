@@ -32,6 +32,7 @@ const mumP = () => { const t = (/[\u{1F3FB}-\u{1F3FF}]/u.exec((LOOKS[S.look || 0
 const bub = (p, t, o) => `<div class="bub">${face(p, 50, o)}<p>${t}</p></div>`;
 const relW = v => v < 15 ? 'Te déteste' : v < 30 ? 'Tendu' : v < 45 ? 'Distant' : v < 60 ? 'Correct' : v < 75 ? 'Solide' : v < 88 ? 'Proche' : 'Comme la famille';
 const loyW = v => v < 25 ? 'prêt à te vendre' : v < 42 ? 'regard fuyant' : v < 58 ? 'dur à lire' : v < 74 ? 'fiable' : v < 88 ? 'loyal' : 'mourrait pour toi';
+const loyG = p => p.g === 'f' ? loyW(p.loy).replace('prêt', 'prête').replace('dur à', 'dure à').replace('loyal', 'loyale') : loyW(p.loy);
 const liveGangs = () => GKEYS.filter(k => !S.gangs[k].dead);
 
 // ---------- Visages dessinés ----------
@@ -117,8 +118,8 @@ const riskTxt = p => { p *= S.net && S.net.upg.clini ? 0.5 : 1; return p < 0.012
 
 // ---------- L'équipe proche ----------
 // un gérant touche une part de la recette de son terrain, les autres un fixe qui grandit avec ton grade
-const crewPay = p => { if (p.role === 'ger') { const f = S.net && S.net.fours.find(x => x.ger === p.id); return Math.round(Math.max(inf(600), f && f.last ? f.last.ca * (0.045 + 0.01 * p.sk) : 0)); } return Math.round(inf(p.sal) * [1, 1.15, 1.5, 2.2, 3.5, 6, 10][S.grade]); };
-const paySt = p => p.role === 'ger' ? NFK.format(4.5 + p.sk) + ' % de sa recette' : fmt(crewPay(p)) + '/mois';
+const crewPay = p => { const b = isBras(p) ? bdPay() : 0; if (p.role === 'ger') { const f = S.net && S.net.fours.find(x => x.ger === p.id); return b + Math.round(Math.max(inf(600), f && f.last ? f.last.ca * (0.045 + 0.01 * p.sk) : 0)); } return b + Math.round(inf(p.sal) * [1, 1.15, 1.5, 2.2, 3.5, 6, 10][S.grade]); };
+const paySt = p => p.role === 'ger' ? NFK.format(4.5 + p.sk) + ' % de sa recette' + (isBras(p) ? ' + ' + fmt(bdPay()) : '') : fmt(crewPay(p)) + '/mois';
 const crewSal = (r, sk) => Math.round(ROLES[r].sal * (0.55 + sk * 0.3) / 50) * 50;
 function mkCrew(role, sk, o) {
   const p = mkPerson('crew0', o); delete S.ppl[p.id];
@@ -161,7 +162,7 @@ function crewModal(id) {
   const why = jail ? 'Impossible depuis ta cellule' : p.spy ? G(p, '{p} est sous couverture') : p.off > 0 ? G(p, '{p} n’est pas là en ce moment') : false, risk = p.loy < 46 && !p.spy ? crewWhy(p) : [];
   return {e: ROLES[p.role].e, cat: 'team', title: fullN(p), re: () => crewModal(id),
     text: `<div class="pcard">${face(p, 72)}<div><b>${esc(roleN(p))}${f ? ' · ' + esc(qName(f)) : ''}</b><small>${'★'.repeat(p.sk)}${'☆'.repeat(5 - p.sk)} · ${p.age} ans · ${paySt(p)}</small><small>${esc(traitN(p))} : ${esc(TR(p).d)}</small>${kn ? `<small>${esc(kn)}</small>` : ''}</div></div>` +
-      gaugeRow('🫱 Loyauté', p.loy) + gaugeRow('😊 Humeur', p.mood) + `<p class="mut sm">${esc(G(p, cap1(loyW(p.loy)).replace(/prêt à/, '[Prêt/Prête] à')))}.${p.spy ? ' En mission chez ' + esc(GANGS[p.spy].c) + '.' : p.off > 0 ? ' Absent' + (p.g === 'f' ? 'e' : '') + ' encore ' + p.off + ' mois' + (p.jail ? ' (en prison)' : '') + '.' : ''} ${esc(ROLES[p.role].d)}.</p>` +
+      gaugeRow('🫱 Loyauté', p.loy) + gaugeRow('😊 Humeur', p.mood) + `<p class="mut sm">${esc(cap1(loyG(p)))}.${p.spy ? ' En mission chez ' + esc(GANGS[p.spy].c) + '.' : p.off > 0 ? ' Absent' + (p.g === 'f' ? 'e' : '') + ' encore ' + p.off + ' mois' + (p.jail ? ' (en prison)' : '') + '.' : ''} ${esc(ROLES[p.role].d)}.</p>` +
       (risk.length ? `<p class="risk">🐍 ${esc(G(p, '{p} pourrait te lâcher : '))}${esc(risk.join(', '))}.</p>` : '') +
       (due ? `<button class="alert hot" data-a="story" data-id="${id}">❗ ${esc(G(p, '{p} veut te parler d’un truc important'))}<span>›</span></button>` : '') +
       `<div class="pgrid">${Object.keys(TALK).map(k => b('t' + k, TALK[k].e, TALK[k].n, why || (usedT ? 'Vous avez déjà parlé ce mois-ci' : false))).join('')}${b('prime', '💶', 'Prime ' + fmt(pr), why || (usedP ? 'Déjà fait ce mois-ci' : poor(pr)))}${b('former', '📈', p.sk >= 5 ? 'Au sommet' : 'Former ' + fmt(tr), why || (p.sk >= 5 ? 'Déjà au top' : usedP ? 'Déjà fait ce mois-ci' : poor(tr)))}</div>` +
@@ -193,7 +194,7 @@ function recruitModal(only) {
   }
   const full = crewN() >= crewMax();
   return {e: '🤫', cat: 'team', title: 'Qui prendre avec toi ?', text: `<p class="mut">Payés en liquide chaque mois. Mal payés ou mal traités, ils parlent. Ton équipe : <b>${crewN()}/${crewMax()}</b>, sans compter les gérants.</p>` +
-    n.cand.l.map((p, i) => { const dis = p.role !== 'ger' && full ? 'Équipe au complet pour ton grade' : false; return `<button class="cv" data-a="hire" data-i="${i}" ${dis ? 'disabled' : ''}>${face(p, 58)}<span><b>${esc(p.n)}</b><small>${ROLES[p.role].e} ${esc(roleN(p))} · ${'★'.repeat(p.sk)} · ${paySt(p)}</small><small>${esc(traitN(p))} · ${esc(loyW(p.loy))}</small><small>${esc(ROLES[p.role].d)}</small>${dis ? `<small class="bad">${dis}</small>` : ''}</span></button>`; }).join('') + (n.cand.l.length ? '' : '<p>Plus personne ce mois-ci. Reviens le mois prochain.</p>'),
+    n.cand.l.map((p, i) => { const dis = p.role !== 'ger' && full ? 'Équipe au complet pour ton grade' : false; return `<button class="cv" data-a="hire" data-i="${i}" ${dis ? 'disabled' : ''}>${face(p, 58)}<span><b>${esc(p.n)}</b><small>${ROLES[p.role].e} ${esc(roleN(p))} · ${'★'.repeat(p.sk)} · ${paySt(p)}</small><small>${esc(traitN(p))} · ${esc(loyG(p))}</small><small>${esc(ROLES[p.role].d)}</small>${dis ? `<small class="bad">${dis}</small>` : ''}</span></button>`; }).join('') + (n.cand.l.length ? '' : '<p>Plus personne ce mois-ci. Reviens le mois prochain.</p>'),
     choices: [{l: 'Fermer'}], re: () => recruitModal()};
 }
 function hire(i) {
@@ -297,14 +298,16 @@ function crewMonth(paid) {
     p.mood = clamp(p.mood + (60 - p.mood) * 0.12 + rnd(-5, 5) - (S.heat > 65 ? 2 : 0) - (paid ? 0 : 18));
     p.loy = clamp(p.loy + (56 - p.loy) * 0.025 + (T.loy || 0) + rnd(-1.6, 1.6) + (p.mood > 70 ? 0.6 : p.mood < 35 ? -1.4 : 0) + (S.resp > RG[S.grade].r * 1.2 ? 0.2 : 0) - (jail ? 1.1 : 0) - (paid ? 0 : 13));
     if (T.dos) S.dos = clamp(S.dos + T.dos); if (T.heat) S.heat = clamp(S.heat + T.heat);
-    if (p.sk < 4 && p.xp >= 16 && chance(0.05)) { p.sk++; p.xp = 0; p.sal = crewSal(p.role, p.sk); note('📈 ' + first(p) + ' progresse : ' + '★'.repeat(p.sk)); }
+    if (p.sk < 4 && p.xp >= 16 && chance(0.05)) { p.sk++; p.xp = 0; p.sal = crewSal(p.role, p.sk); if (p.role !== 'ger' || n.crew.length < 8) note('📈 ' + first(p) + ' progresse : ' + '★'.repeat(p.sk)); }
     if (S.m === 0) p.age++;
     if (!paid && n.unpaid >= 2 && !left && chance(0.4)) { left = 1; dropCrew(p); note('👋 ' + first(p) + ' en a marre d’attendre sa paye, et s’en va.'); logm('👋 ' + p.n + ' s’en va, faute de paye.'); continue; }
     if (p.loy < 13 && !jail && chance(0.16)) { dropCrew(p); S.dos = clamp(S.dos + 9); pushModal({e: '🐀', cat: 'team', title: first(p) + ' est parti' + (p.g === 'f' ? 'e' : ''), text: `<div class="narr">${face(p, 60)}<p>Casier vide, téléphone coupé. Le soir même, quelqu’un ${p.g === 'f' ? 'l’a vue' : 'l’a vu'} sortir du commissariat.</p></div>`, choices: [{l: 'Tu l’avais senti venir'}]}); logm('🐀 ' + p.n + ' est parti' + (p.g === 'f' ? 'e' : '') + ' parler à Vasseur.'); continue; }
     // un gérant négligé peut passer à l'ennemi avec les clés ; jamais quelqu'un de bien payé et de bien traité
     if (p.role === 'ger' && p.loy < 24 && !jail && S.grade >= 1 && liveGangs().length && !Q.some(m => m.big) && crewWhy(p).length && chance(0.1)) { const f = n.fours.find(x => x.ger === p.id); if (f && n.fours.length > 1) { pushModal(turnModal(p, f, pick(liveGangs().filter(k => !S.gangs[k].ally).concat(liveGangs())))); continue; } }
-    if (storyDue(p) && S.t - p.story.at >= 5) { p.loy = clamp(p.loy - 5); remember(p, 'Tu n’as jamais pris le temps de l’écouter'); p.story.at = S.t + ri(4, 9); p.story.k = null; }
+    if (storyDue(p) && !isBras(p) && S.t - p.story.at >= 5) { p.loy = clamp(p.loy - 5); remember(p, 'Tu n’as jamais pris le temps de l’écouter'); p.story.at = S.t + ri(4, 9); p.story.k = null; }
   }
+  // une seule personne à la fois : les autres attendent leur tour
+  const du = n.crew.filter(p => storyDue(p) && !isBras(p)).sort((a, b) => (b.story.k ? 1 : 0) - (a.story.k ? 1 : 0) || a.story.at - b.story.at); for (const p of du.slice(1)) p.story.at = S.t + ri(2, 6);
 }
 
 // ---------- Le téléphone : des petits messages, des petites réponses ----------
@@ -344,7 +347,8 @@ function smsMonth() {
   if (S.law.prison > 0) return;
   const pool = shuf(SMSP.filter(x => { try { return x.c() && !(S.seen[x.id] != null && S.t - S.seen[x.id] < 14); } catch (e) { return false; } }));
   let n = chance(0.65) ? 1 : 0; if (chance(0.25)) n++;
-  for (const x of pool) { if (n <= 0) break; let m = null; try { m = x.f(); } catch (e) {} if (!m) continue; S.seen[x.id] = S.t; S.sms.unshift({id: x.id + S.t, w: m.w || null, n: m.n || '', x: m.x, r: m.r, t: S.t, a: null}); n--; }
+  for (const x of pool) { if (n <= 0) break; let m = null; try { m = x.f(); } catch (e) {} if (!m || (m.w && brasOn('dem') && S.net.crew.some(p => p.id === m.w))) continue;   // les messages de l'équipe passent par le bras droit
+    S.seen[x.id] = S.t; S.sms.unshift({id: x.id + S.t, w: m.w || null, n: m.n || '', x: m.x, r: m.r, t: S.t, a: null}); n--; }
 }
 function firstSms() {
   const b = S.job && PP(S.job.boss);

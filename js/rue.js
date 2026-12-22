@@ -71,9 +71,9 @@ function openKind(c, i) {
 // ---------- La page d'un terrain : ses réglages ----------
 function sellFour(f) { const v = Math.round(fourValue(f) * 0.75); S.sale += v; S.net.fours = S.net.fours.filter(x => x !== f); S.q[qk(f.city, f.qi)] = null; if (S.fv === f.id) S.fv = null; logm('🤝 Tu cèdes ' + fourName(f) + ' pour ' + fmt(v) + '.'); return 'Vendu ' + fmt(v) + '. Le banc n’était pas compris.'; }
 function fourActs(f) {
-  const g = gerOf(f), up = KIND_ORDER.filter(k => ['coin', 'hall', 'four', 'super'].includes(k)), i = up.indexOf(f.k), nx = i >= 0 ? up[i + 1] : null, once = 'f' + f.id, jail = S.law.prison > 0 ? 'Impossible depuis ta cellule' : false;
+  const g = gerOf(f), uk = upKind(f), nx = uk && uk.k, once = 'f' + f.id, jail = S.law.prison > 0 ? 'Impossible depuis ta cellule' : false;
   const ch = [];
-  if (nx) { const p = Math.round(Math.max(KINDS[nx].p * S.eco.infl * 0.3, setupCost(nx, f.city) - f.p * 0.7)); ch.push({k: 'up', l: '⬆️ Passer en ' + KINDS[nx].n.toLowerCase(), s: fmt(p) + ' · jusqu’à ' + nb(KINDS[nx].cap) + ' clients/mois', dis: jail || (S.grade < KINDS[nx].r ? 'Il faut être ' + RG[KINDS[nx].r].n.toLowerCase() : poor(p)), f: () => { pay(p); f.k = nx; f.p += p; f.boost -= 0.1; if (nx === 'four') ach('four'); if (nx === 'super') ach('super'); logm('⬆️ ' + qName(f) + (plQ(qName(f)) ? ' deviennent : ' : ' devient : ') + KINDS[nx].n.toLowerCase() + '.'); return ok('Nouvelles chaises, nouvelles files, nouveau niveau.', {resp: 8, heat: 4}); }}); }
+  if (nx) { const p = uk.p; ch.push({k: 'up', l: '⬆️ Passer en ' + KINDS[nx].n.toLowerCase(), s: fmt(p) + ' · jusqu’à ' + nb(KINDS[nx].cap) + ' clients/mois', dis: jail || (S.grade < KINDS[nx].r ? 'Il faut être ' + RG[KINDS[nx].r].n.toLowerCase() : poor(p)), f: () => { pay(p); f.k = nx; f.p += p; f.boost -= 0.1; if (nx === 'four') ach('four'); if (nx === 'super') ach('super'); logm('⬆️ ' + qName(f) + (plQ(qName(f)) ? ' deviennent : ' : ' devient : ') + KINDS[nx].n.toLowerCase() + '.'); return ok('Nouvelles chaises, nouvelles files, nouveau niveau.', {resp: 8, heat: 4}); }}); }
   ch.push({k: 'ger', l: g ? '🗂️ ' + first(g) + ' tient la maison' : '🗂️ Nommer un gérant', s: g ? 'Talent ' + '★'.repeat(g.sk) + ' · loyauté ' + Math.round(g.loy) : 'Sans gérant, tu en suis deux toi-même. Au-delà, ça fuit de partout', dis: jail, f: () => g ? crewModal(g.id) : pickGer(f)});
   ch.push({k: 'pep', l: '👋 Passer dire bonjour', s: 'Note +, moral +, et on te voit', dis: jail || (S.used[once] ? 'Déjà fait ce mois-ci' : false), f: () => { S.used[once] = 1; f.R = clamp(f.R + 0.16, 1, 5); if (g) g.mood = clamp(g.mood + 6); return ok(pick(['Tu serres vingt-deux mains. Une collante.', 'Tu goûtes le café du thermos. Tu fais semblant d’aimer.', 'Tu répares une chaise. Tout le monde regarde comme si c’était un miracle.', 'Une voisine te demande de porter ses courses. Évidemment que tu les portes.']), {heat: 1, stress: 1, resp: 1}); }});
   ch.push(terActs(f));
@@ -84,7 +84,7 @@ function fourActs(f) {
 }
 function pickGer(f) {
   const l = S.net.crew.filter(p => p.role === 'ger' && !(p.off > 0));
-  return {e: '🗂️', cat: 'team', title: 'Qui tient ' + qName(f) + ' ?', text: l.length ? '' : '<p>Tu n’as pas encore de gérant disponible.</p>', choices: l.map(p => { const o = S.net.fours.find(x => x.ger === p.id); return {l: p.n, s: '★'.repeat(p.sk) + ' · ' + loyW(p.loy) + (o ? ' · tient déjà ' + loQ(qName(o)) : ' · libre'), f: () => { for (const x of S.net.fours) if (x.ger === p.id) x.ger = null; f.ger = p.id; return first(p) + ' prend les clés.'; }}; }).concat([{l: '🤫 Recruter quelqu’un', f: () => recruitModal()}, F0])};
+  return {e: '🗂️', cat: 'team', title: 'Qui tient ' + qName(f) + ' ?', text: l.length ? '' : '<p>Tu n’as pas encore de gérant disponible.</p>', choices: l.map(p => { const o = S.net.fours.find(x => x.ger === p.id); return {l: p.n, s: '★'.repeat(p.sk) + ' · ' + loyG(p) + (o ? ' · tient déjà ' + loQ(qName(o)) : ' · libre'), f: () => { for (const x of S.net.fours) if (x.ger === p.id) x.ger = null; f.ger = p.id; return first(p) + ' prend les clés.'; }}; }).concat([{l: '🤫 Recruter quelqu’un', f: () => recruitModal()}, F0])};
 }
 
 // ---------- Quartiers, villes ----------
@@ -96,7 +96,15 @@ const winP = k => clamp(0.5 + (force() - gangPow(k)) / 85, 0.05, 0.93);
 const dieP = k => clamp(0.012 + (gangPow(k) - force()) / 800, 0.005, 0.09);
 function cityModal(c) {
   const C = CITIES[c];
-  return {e: '🏙️', cat: 'map', title: C.n, re: () => cityModal(c), text: `<p class="mut">${cityLine(c)}${S.net ? ' · ta force : <b>' + force() + '</b>' : ''}</p><div class="ulist">` + C.q.map((q, i) => { const o = S.q[qk(c, i)], f = fours(x => x.city === c && x.qi === i)[0], w = o && o !== 'me' && S.gangs[o]; return `<button class="ucard" data-a="qt" data-c="${c}" data-i="${i}"><span class="ic" style="background:${o === 'me' ? NET_COLS[S.net ? S.net.color : 'gris'] : o ? GANGS[o].col : 'var(--line)'}">${o === 'me' ? (f ? KINDS[f.k].e : '🏴') : o ? GANGS[o].e : '➕'}</span><span class="t"><b>${esc(q)}</b><small>${o === 'me' ? 'À toi' + (f ? ' · ' + KINDS[f.k].n.toLowerCase() : ' · vide') : o ? esc(GANGS[o].n) + (w && w.war ? ' · <span class="bad">en guerre</span>' : w && w.ally ? ' · allié' : '') : 'Libre'}</small></span><span class="go">›</span></button>`; }).join('') + '</div>', choices: [F0]};
+  return {e: '🏙️', cat: 'map', title: C.n, re: () => cityModal(c), text: `<p class="mut">${cityLine(c)}${S.net ? ' · ta force : <b>' + force() + '</b>' : ''}</p><div class="ulist">` + C.q.map((q, i) => { const o = S.q[qk(c, i)], f = fours(x => x.city === c && x.qi === i)[0], w = o && o !== 'me' && S.gangs[o]; return `<button class="ucard" data-a="qt" data-c="${c}" data-i="${i}"><span class="ic" style="background:${o === 'me' ? NET_COLS[S.net ? S.net.color : 'gris'] : o ? GANGS[o].col : 'var(--line)'}">${o === 'me' ? (f ? KINDS[f.k].e : '🏴') : o ? GANGS[o].e : '➕'}</span><span class="t"><b>${esc(q)}</b><small>${o === 'me' ? 'À toi' + (f ? ' · ' + KINDS[f.k].n.toLowerCase() : ' · vide') : o ? esc(GANGS[o].n) + (w && w.war ? ' · <span class="bad">en guerre</span>' : w && w.ally ? ' · allié' : '') : 'Libre'}</small></span><span class="go">›</span></button>`; }).join('') + '</div>', choices: cityBig(c).concat([F0])};
+}
+// d'un coup : ouvrir ce qui est libre, ou rafler ce qui ne l'est pas
+function cityBig(c) {
+  if (!S.net) return []; const e = emptyQ(c).length, X = {m: 'ville', c, l: cityL(c)}, n = X.l.length, g = new Set(X.l.map(x => x[2])).size, o = [];
+  if (n && e + n > 1) { const D = cityDeal(c); o.push({l: '🧳 Racheter toute la ville', s: D.y.length + D.f.length < e + n ? (D.y.length + D.f.length ? D.y.length + D.f.length + ' quartiers sur ' + (e + n) + ' · ' + fmt(D.p) : 'Personne ne veut te vendre') : (e + n) + ' quartiers · ' + fmt(D.p), dis: conqJail(), f: () => cityBuy(c)}); }
+  if (e > 1) o.push({l: '🏗️ Ouvrir les ' + e + ' quartiers libres', s: 'D’un coup, gérants compris, 10 % moins cher', dis: conqJail(), f: () => openAll(c)});
+  if (n > 1) o.push({l: '⚡ Rafler toute la ville', s: n + ' quartiers' + (g > 1 ? ', ' + g + ' gangs' : '') + ', une seule nuit', dis: conqWhy(), f: () => assautModal(X)});
+  return o;
 }
 
 // ---------- Gangs ----------

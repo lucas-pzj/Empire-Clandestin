@@ -33,7 +33,7 @@ const nb = n => NF0.format(Math.round(n || 0));
 const kg = n => n >= 1000 ? NF2.format(n / 1000) + ' t' : n >= 20 ? nb(n) + ' kg' : n >= 1 ? NFK.format(n) + ' kg' : nb(n * 1000) + ' g';
 const stars = r => NF1.format(r) + '★';
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
-const de = s => /^[aeiouyhéèêâîïôûAEIOUYHÉÈÊÂÎÏÔÛ]/.test(s) ? 'd’' + s : 'de ' + s;
+const de = s => /^([aeiouhéèêâîïôû]|y(?![aeiouéè]))/i.test(s) ? 'd’' + s : 'de ' + s;
 function dateStr() { return cap1(MOIS[S.m]) + ' ' + S.y; }
 function note(t) { NOTES.push(t); }
 function logm(t) { S.log.unshift({d: dateStr(), t}); if (S.log.length > 160) S.log.pop(); }
@@ -61,7 +61,7 @@ function buyOpts(cost, label, f, fl) {
 // ---------- Le réseau ----------
 function newNet(name, color) {
   const st = {}; for (const k of PKEYS) st[k] = {kg: 0, q: 60, c: 0};
-  return {name, color, N: 5, fours: [], st, menu: {shit: 1, beuh: 1}, auto: true, coupe: 0, P: 1, wage: 1, stash: 0, crew: [], upg: {}, fronts: {}, lav: 0, gros: null, intl: {}, hist: [], last: null, since: S.t, cand: null, miss: 0, mq: {}, prod: {serre: null, labo: null}, seg: newSeg(), hab: [], house: null};
+  return {name, color, N: 5, fours: [], st, menu: {shit: 1, beuh: 1}, auto: true, coupe: 0, P: 1, wage: 1, stash: 0, crew: [], upg: {}, fronts: {}, lav: 0, gros: null, intl: {}, hist: [], last: null, since: S.t, cand: null, miss: 0, mq: {}, prod: {serre: null, labo: null}, seg: newSeg(), hab: [], house: null, bd: newBd()};
 }
 function mkFour(k, city, qi, o) {
   return Object.assign({id: uid(), k, city, qi, R: 3.5, fame: 0, ger: null, closed: 0, boost: 0, own: S.t, last: null, hist: [], pause: false, p: Math.round(KINDS[k].p * S.eco.infl), rv: [], dec: {}, vois: 50, cons: 'n', dm: null}, o || {});
@@ -125,7 +125,7 @@ function baseState(o) {
     ppl: {}, partner: null, married: false, kids: [], wantKid: false, home: 'mere', homeOwned: false, car: 'pied', lux: {}, inv: {livret: 0, etf: 0, crypto: 0}, edu: {done: {}, cur: null},
     gangs, q, mk, sup, law: {av: 0, rec: 0, prison: 0, jail: null, trial: null, cav: 0, hit: 0, gel: 0, rip: false, elu: false, brac: 0}, debt: null,
     eco: {infl: 1, conf: 1, crs: 0, grv: 0}, used: {}, seen: {}, flags: {}, arc: {}, ach: {}, log: [], hist: {nw: []}, sms: [], stat: {}, news: null, goal: 0, over: false, savedAt: 0, last: null, tab: 'home', yearStart: 0, parole: 60};
-  S.flags.nv2 = 1; return S;
+  S.flags.nv2 = S.flags.nv3 = 1; return S;
 }
 const START_G = {turbo: 'marseille'};
 const cityGang = c => { const a = GKEYS.filter(g => GANGS[g].ci.includes(c) && !S.gangs[g].dead && Object.keys(S.q).some(k => k.startsWith(c + ':') && S.q[k] === g)); return a[0] || GKEYS.find(g => GANGS[g].ci.includes(c) && !S.gangs[g].dead) || pick(liveGangs()); };
@@ -190,7 +190,7 @@ function ensure(o) {
   if (o.parole == null) o.parole = 60;
   // ce que la grosse mise à jour a ajouté : les anciennes parties le reçoivent en douceur
   if (o.net) {
-    const n = o.net; n.mq = n.mq || {}; n.prod = Object.assign({serre: null, labo: null}, n.prod); n.seg = Object.assign(newSeg(), n.seg); n.hab = n.hab || []; if (n.house === undefined) n.house = null;
+    const n = o.net; n.mq = n.mq || {}; n.prod = Object.assign({serre: null, labo: null}, n.prod); n.seg = Object.assign(newSeg(), n.seg); n.hab = n.hab || []; if (n.house === undefined) n.house = null; n.bd = Object.assign(newBd(), n.bd); n.bd.on = Object.assign(newBd().on, n.bd.on);
     for (const f of n.fours) { f.dec = f.dec || {}; if (f.vois == null) f.vois = 50; f.cons = f.cons || 'n'; if (f.dm === undefined) f.dm = null; }
   }
   if (o.law.jail) jailDef(o.law.jail, o);

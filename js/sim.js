@@ -84,6 +84,7 @@ function netMonth() {
   const bill = R.wages + R.fx + R.crew + R.bribe + R.atel; let paid = true;
   if (canPay(bill)) pay(bill); else { paid = false; const have = S.sale + Math.max(0, S.cash); S.sale = 0; S.cash = Math.min(S.cash, 0); S.law.rip = S.law.elu = false; for (const f of n.fours) f.R = clamp(f.R - 0.3, 1, 5); note('💸 Il manquait ' + fmt(bill - have) + ' pour les payes : l’équipe grince des dents.'); n.unpaid = (n.unpaid || 0) + 1; }
   if (paid) n.unpaid = 0;
+  if (S.sale < 0) { S.cash += S.sale; S.sale = 0; }   // l'avance des fournisseurs que la recette n'a pas couverte
   // les façades
   let cap = 0; for (const k in n.fronts) { cap += FRONTS[k].cap * n.fronts[k]; R.fr += FRONTS[k].inc * n.fronts[k] * rnd(0.8, 1.2); }
   R.fr = Math.round(R.fr * S.eco.infl); S.cash += R.fr;
@@ -208,7 +209,7 @@ function nextMonth() {
   if (!S || S.over || Q.length) return null;
   const nw0 = netWorth(), c0 = S.cash, s0 = S.sale;
   S.t++; S.m++; if (S.m > 11) { S.m = 0; S.y++; }
-  ecoMonth(); jobMonth(); const R = netMonth(); terMonth(); cameMonth(); legitMonth(); personalMonth(); loiMonth(); gangMonth(); chefMonth(); smsMonth();
+  ecoMonth(); jobMonth(); const R = netMonth(); terMonth(); cameMonth(); legitMonth(); personalMonth(); loiMonth(); gangMonth(); chefMonth(); smsMonth(); brasMonth();
   if (S.debt) debtMonth();
   if (!S.job && !S.net && S.law.prison <= 0) { S.clean++; if (S.clean === 24 && S.flags.range) { ach('clean'); pushModal(cleanModal()); } } else S.clean = 0;
   if (S.m === 0) yearly();
@@ -229,6 +230,7 @@ const GOALS = [
   {k: 'j5', c: () => !!S.job, t: 'Devenir bras droit', d: 'Le trône n’est plus très loin.', v: () => [S.job ? S.job.rank : 9, 6], r: {resp: 30}},
   {k: 'n1', c: () => !!S.net, t: 'Tenir 2 terrains', d: 'Onglet Business : ouvre dans un quartier libre.', v: () => [fours().length, 2], r: {resp: 8, sale: 800}},
   {k: 'n2', c: () => !!S.net, t: 'Recruter un proche', d: 'Un gérant, un gros bras, un chef des guetteurs…', v: () => [S.net ? S.net.crew.length : 0, 1], r: {resp: 6}},
+  {k: 'b1', c: () => !!(S.net && S.net.crew.length), t: 'Nommer un bras droit', d: 'Onglet Équipe. Il règle les demandes et fait tourner la maison.', v: () => [bras() ? 1 : 0, 1], r: {resp: 8}},
   {k: 'm1', c: () => !!(S.net && S.net.fours.length), t: 'Aménager un terrain', d: 'Business, touche un terrain, puis « La déco » : deux éléments.', v: () => [Math.max(0, ...fours().map(decN)), 2], r: {resp: 6, sale: 400}},
   {k: 'n3', c: () => !!S.net, t: 'Devenir dealer installé', d: 'Le respect monte chaque mois avec tes terrains et tes coups.', v: () => [S.resp, RG[1].r], r: {sale: 2000}},
   {k: 'n4', c: () => !!S.net, t: 'Ouvrir une façade', d: 'Un barber shop suffit pour commencer à blanchir.', v: () => [S.net ? sum(Object.values(S.net.fronts)) : 0, 1], r: {resp: 10}},

@@ -8,7 +8,7 @@ function boot(data) {
   } catch (e) { S = null; }
   VIEW = S ? 'game' : 'start';
   if (S && !S.tab) S.tab = 'home';
-  if (S && !S.over && !S.flags.nv2) pushModal(newsModal());
+  if (S && !S.over) newsQ(S);
   render();
   initCloud();
 }
@@ -25,7 +25,7 @@ async function initCloud() {
     snaps.forEach((s, i) => { if (s && s.exists) { try { const o = ensure(JSON.parse(s.data().json)); if (o) CLOUD.saves[i + 1] = o; } catch (e) {} } });
     CLOUD.state = 'on';
     const c = CLOUD.saves[SLOT];
-    if (c && (!S || (c.savedAt || 0) > (S.savedAt || 0) + 2000) && !Q.length) { S = c; VIEW = 'game'; if (!S.over && !S.flags.nv2) pushModal(newsModal()); render(); toast('☁️ Partie récupérée depuis ton compte'); }
+    if (c && (!S || (c.savedAt || 0) > (S.savedAt || 0) + 2000) && !Q.length) { S = c; VIEW = 'game'; if (!S.over) newsQ(S); render(); toast('☁️ Partie récupérée depuis ton compte'); }
     else { if (S && (!c || (S.savedAt || 0) > (c.savedAt || 0))) cloudWrite(SLOT, JSON.stringify(S)); render(true); }
   } catch (e) { CLOUD.state = 'off'; }
   clearTimeout(to);

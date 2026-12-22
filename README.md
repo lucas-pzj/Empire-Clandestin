@@ -2,7 +2,8 @@
 
 Jeu de gestion et de simulation de vie, au tour par tour (un tour = un mois). Troisième de la série après Empire Bancaire et Empire Fast-Food.
 Quatre départs (guetteur, indé, héritier du clan, sortie de prison), 16 villes françaises puis le monde, une équipe, des rivaux, une commandante qui ne lâche rien, une daronne… et des choix qui se paient.
-Version 2 : terrains à décorer et voisins à garder de bonne humeur, marques, serre et labo, chefs rivaux à convaincre en face à face, guerres en manches, infiltrés, et la prison en grand (clans, marché des nouilles, intérim, évasion). Six mini-jeux.
+Version 2 : terrains à décorer et voisins à garder de bonne humeur, marques, serre et labo, chefs rivaux à convaincre en face à face, guerres en manches, infiltrés, et la prison en grand (clans, marché des nouilles, intérim, évasion).
+Version 3 : un bras droit qui règle les demandes et automatise les terrains, l’expansion, l’argent et la came, et de quoi tout prendre d’un coup : une ville, un gang, tous les quartiers libres, ou le pays entier en une nuit. Sept mini-jeux.
 
 Jouer : ouvre `index.html` (ou la page GitHub Pages). Sauvegarde automatique dans le navigateur, 3 emplacements + code de sauvegarde.
 

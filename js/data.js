@@ -360,5 +360,6 @@ const ACH = [
   ['marque', '🏷️', 'Marque déposée', 'Lancer ta première marque'], ['atelier', '🌱', 'Fait maison', 'Ouvrir ta serre ou ton labo'], ['creation', '✨', 'Signé toi', 'Sortir ta propre création du labo'], ['client', '🧡', 'Un client en moins', 'Aider un habitué à s’en sortir'],
   ['marin', '⚓', 'Pied marin', 'Finir un convoi en mer sans un choc'], ['lacets', '🏔️', 'Roi des lacets', 'Finir la montagne sans toucher la barrière'], ['soiree', '🌙', 'Physionomiste', 'Faire 90 ou plus à la soirée'], ['voisins', '🪴', 'Voisin de l’année', 'Un terrain à 90 de voisinage'],
   ['nego', '🤝', 'Langue d’or', 'Un accord à 90 ou plus avec un chef'], ['manches', '🥊', 'Trois à zéro', 'Gagner une guerre sans perdre une manche'], ['judas', '🗡️', 'Trente deniers', 'Trahir un allié'], ['infil', '🕵️', 'Six mois sous un faux nom', 'Garder un infiltré six mois chez un rival'],
+  ['bras', '🤝', 'Deuxième téléphone', 'Nommer un bras droit'], ['razzia', '🏴', 'Table rase', 'Prendre cinq quartiers d’un seul coup'], ['valise', '🧳', 'La grosse valise', 'Racheter un gang entier'], ['cles', '🗝️', 'Clés en main', 'Ouvrir plusieurs terrains d’un seul coup'], ['nuit', '🌃', 'La grande nuit', 'Prendre tout le pays en une nuit'],
   ['clan', '🃏', 'Ton banc dans la cour', 'Rejoindre un clan en prison'], ['nouilles', '🍜', 'Baron des nouilles', 'Avoir 100 paquets de nouilles']
 ];
