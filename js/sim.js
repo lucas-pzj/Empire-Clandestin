@@ -68,15 +68,17 @@ function autoSupply() {
 // ---------- Le réseau ----------
 function netMonth() {
   const n = S.net; if (!n) return null;
-  const R = {ca: 0, cogs: 0, wages: 0, fx: 0, skim: 0, crew: 0, cl: 0, lav: 0, com: 0, fr: 0, intl: 0, gros: 0, trib: 0, bribe: 0, atel: 0, n: n.fours.length};
+  const R = {ca: 0, cogs: 0, wages: 0, fx: 0, skim: 0, crew: 0, cl: 0, lav: 0, com: 0, fr: 0, intl: 0, gros: 0, trib: 0, bribe: 0, atel: 0, car: 0, carC: 0, gea: 0, rats: 0, tot: 0, n: n.fours.length};
   R.atel = prodMonth(); if (n.auto) autoSupply();
   const need = needKg(), ratio = {}; for (const k of PKEYS) ratio[k] = need[k] > 0 ? Math.min(1, n.st[k].kg / need[k]) : 1;
   const use = {}; for (const k of PKEYS) use[k] = 0;
   for (const f of n.fours) { const r = calcFour(f, ratio); for (const k of PKEYS) use[k] += r.kgs[k] || 0; stepFour(f, r, R); }
   for (const k of PKEYS) n.st[k].kg = Math.max(0, n.st[k].kg - use[k]);
   S.sale += R.ca - R.skim;
-  R.intl = intlMonth(); R.gros = grosMonth(); S.sale += R.intl + R.gros;
+  R.intl = intlMonth(); R.gros = grosMonth(); S.sale += R.intl + R.gros; carMonth(R);
   if (S.grade >= 5) { R.trib = inf(7000 * liveGangs().filter(g => !S.gangs[g].war && !S.gangs[g].ally).length); S.sale += R.trib; }
+  // ceux qui bossent pour toi versent leur part
+  { const v = sum(GKEYS.filter(isVas), vasPay) + sum(CRK.filter(rivOn), rivTrib); R.trib += v; S.sale += v; }
   // les payes
   R.bribe = (S.law.rip ? ripCost() : 0) + (S.law.elu ? eluCost() : 0);
   R.crew = sum(n.crew, p => crewPay(p) * (p.off > 0 ? 0.5 : 1));
@@ -87,16 +89,18 @@ function netMonth() {
   if (S.sale < 0) { S.cash += S.sale; S.sale = 0; }   // l'avance des fournisseurs que la recette n'a pas couverte
   // les façades
   let cap = 0; for (const k in n.fronts) { cap += FRONTS[k].cap * n.fronts[k]; R.fr += FRONTS[k].inc * n.fronts[k] * rnd(0.8, 1.2); }
-  R.fr = Math.round(R.fr * S.eco.infl); S.cash += R.fr;
+  R.fr = Math.round(R.fr * S.eco.infl); R.gea = geaMonth(); S.cash += R.fr + R.gea; cap += geaCap();
   const lv = LAVN[n.lav][0]; R.cap = Math.round(lavCap() * lv);
   if (lv && cap && S.law.gel <= 0) { const keep = 1.15 * (R.cogs + R.wages + R.fx + R.crew + R.bribe + R.atel), a = Math.min(Math.max(0, S.sale - keep), R.cap); if (a > 1) { S.sale -= a; R.lav = Math.round(a); R.com = Math.round(a * lavCom()); S.cash += a - R.com; ach('lave'); } }
+  R.rats = ratMonth();
   // notoriété
   const on = n.fours.filter(f => !f.closed), aR = on.length ? avg(on.map(f => f.R)) : 3, tgt = clamp(5 + 9 * Math.log(1 + n.fours.length * 1.1) + (aR - 3.4) * 9 + S.grade * 3.2 + Object.keys(n.intl).length * 1.5 + Math.min(8, sum(on, f => decV(f, 'N')) + sum(Object.values(n.mq), m => m.rep) / 40), 0, 97);
   n.N = clamp(n.N + (tgt - n.N) * 0.055, 0, 99);
   // respect
-  const gain = 1.1 * Math.pow(n.fours.length, 0.8) + Math.pow(Math.max(0, R.ca) / 9000, 0.62) + myQ().length * 0.35 + Object.keys(n.intl).length * 3 + (S.law.prison > 0 ? -2 : 0);
+  const gain = 1.1 * Math.pow(n.fours.length, 0.8) + Math.pow(Math.max(0, R.ca) / 9000, 0.62) + myQ().length * 0.35 + Object.keys(n.intl).length * 3 + Math.pow(R.car / 1e6, 0.6) * 0.8 + (S.law.prison > 0 ? -2 : 0);
   S.resp = Math.max(0, S.resp + gain);
-  R.prof = R.ca - R.cogs - R.wages - R.fx - R.skim - R.crew - R.bribe - R.atel + R.fr + R.intl + R.gros + R.trib - R.com;
+  R.prof = R.ca - R.cogs - R.wages - R.fx - R.skim - R.crew - R.bribe - R.atel + R.fr + R.intl + R.gros + R.trib - R.com + R.car - R.carC + R.gea - R.rats;
+  R.tot = R.ca + R.car + Math.max(0, R.intl) + R.gros + R.trib + R.fr + Math.max(0, R.gea); S.bestM = Math.max(S.bestM || 0, R.tot); if (R.tot >= REC.mois) ach('mois18');
   for (const k in R) if (typeof R[k] === 'number') R[k] = Math.round(R[k]);
   n.last = R; n.hist.push(R.prof); if (n.hist.length > 36) n.hist.shift();
   crewMonth(paid);
@@ -106,15 +110,16 @@ function netMonth() {
   if (dg > 0 && chance(clamp(dg * 0.05, 0, 0.3)) && !(S.t - (S.seen.n_od || -99) < 7)) { S.seen.n_od = S.t; pushModal(odModal()); }
   return R;
 }
-const lavCap = () => { const n = S.net; let c = 0; for (const k in n.fronts) c += FRONTS[k].cap * n.fronts[k]; return c * (n.upg.ecran ? 1.3 : 1) * (1 + 0.1 * pow('compta')) * S.eco.infl; };
+const lavMul = () => (S.net.upg.ecran ? 1.3 : 1) * (1 + 0.1 * pow('compta')) * S.eco.infl;
+const lavCap = () => { const n = S.net; let c = geaCap(); for (const k in n.fronts) c += FRONTS[k].cap * n.fronts[k]; return c * lavMul(); };
 const lavCom = () => Math.max(0.1, 0.32 - 0.024 * pow('compta') - S.grade * 0.008);
 function intlMonth() {
   let t = 0; for (const k in S.net.intl) {
     const c = S.net.intl[k], C = COUNTRIES[k];
     c.u += poisson(C.pot * 0.011 * c.lv * (0.4 + S.net.N / 90) * Math.max(0, 1 - c.u / C.pot) * (c.rel < 25 ? 0.4 : 1));
     c.rel = clamp((c.rel == null ? 50 : c.rel) + rnd(-3, 2.6) + pow('nego') * 0.3);
-    if (chance(0.012 * C.pol + (c.rel < 20 ? 0.05 : 0))) { const l = Math.max(1, Math.round(c.u * rnd(0.12, 0.3))); c.u = Math.max(0, c.u - l); note(C.e + ' Coup dur ' + enP(k) + ' : ' + l + ' point' + (l > 1 ? 's' : '') + ' de vente en moins.'); S.dos = clamp(S.dos + 2); }
-    c.inc = Math.round(c.u * 12500 * C.rate * S.eco.infl * (0.55 + S.net.N / 180) - inf(15000)); c.av = c.av == null ? c.inc : c.av + (c.inc - c.av) * 0.22; t += c.inc; c.tot = (c.tot || 0) + c.inc;
+    if (chance(0.012 * C.pol * ((c.d || 0) >= 4 ? 0.5 : 1) + (c.rel < 20 ? 0.05 : 0))) { const l = Math.max(1, Math.round(c.u * rnd(0.12, 0.3))); c.u = Math.max(0, c.u - l); note(C.e + ' Coup dur ' + enP(k) + ' : ' + l + ' point' + (l > 1 ? 's' : '') + ' de vente en moins.'); S.dos = clamp(S.dos + 2); }
+    c.inc = Math.round(c.u * 12500 * C.rate * S.eco.infl * (0.55 + S.net.N / 180) * PMUL[c.d || 0] - inf(15000)); c.av = c.av == null ? c.inc : c.av + (c.inc - c.av) * 0.22; t += c.inc; c.tot = (c.tot || 0) + c.inc;
   } return t;
 }
 function grosMonth() { const g = S.net.gros; if (!g) return 0; g.u += poisson((0.5 + S.grade * 0.35 + avg(liveGangs().map(k => S.gangs[k].rel)) / 90) * Math.max(0, 1 - g.u / 160)); if (chance(0.14)) g.u = Math.max(0, g.u - ri(1, 3)); g.inc = Math.round(g.u * 8200 * S.eco.infl * (S.net.upg.quai ? 1.12 : 1)); g.av = g.av == null ? g.inc : g.av + (g.inc - g.av) * 0.22; return g.inc; }
@@ -166,7 +171,7 @@ const kidAge = k => Math.floor((S.t - k.t) / 12);
 const flashy = () => CARS[S.car].fl + sum(Object.keys(S.lux), k => S.lux[k] ? LUX[k].fl : 0);
 function livingCost() {
   const H = HOMES[S.home]; const home = S.homeOwned ? H.buy * 0.0009 : H.r;
-  return Math.round((home + CARS[S.car].u + (S.home === 'mere' ? 140 : 430) * (S.partner ? 0.8 : 1) + sum(S.kids, k => kidAge(k) < 20 ? 420 : 0) + sum(Object.keys(S.lux), k => S.lux[k] ? LUX[k].u : 0) + LAWS[S.law.av].s) * S.eco.infl);
+  return Math.round((home + CARS[S.car].u + (S.home === 'mere' ? 140 : 430) * (S.partner ? 0.8 : 1) + sum(S.kids, k => kidAge(k) < 20 ? 420 : 0) + sum(Object.keys(S.lux), k => S.lux[k] ? LUX[k].u : 0) + LAWS[S.law.av].s + folUp()) * S.eco.infl);
 }
 function personalMonth() {
   const jail = S.law.prison > 0, cost = Math.round(livingCost() * (jail ? 0.6 : 1));
@@ -209,7 +214,7 @@ function nextMonth() {
   if (!S || S.over || Q.length) return null;
   const nw0 = netWorth(), c0 = S.cash, s0 = S.sale;
   S.t++; S.m++; if (S.m > 11) { S.m = 0; S.y++; }
-  ecoMonth(); jobMonth(); const R = netMonth(); terMonth(); cameMonth(); legitMonth(); personalMonth(); loiMonth(); gangMonth(); chefMonth(); smsMonth(); brasMonth();
+  ecoMonth(); jobMonth(); const R = netMonth(); terMonth(); cameMonth(); legitMonth(); personalMonth(); loiMonth(); traqueMonth(); gangMonth(); chefMonth(); smsMonth(); brasMonth(); milMonth();
   if (S.debt) debtMonth();
   if (!S.job && !S.net && S.law.prison <= 0) { S.clean++; if (S.clean === 24 && S.flags.range) { ach('clean'); pushModal(cleanModal()); } } else S.clean = 0;
   if (S.m === 0) yearly();
@@ -247,10 +252,19 @@ const GOALS = [
   {k: 'n12', c: () => !!S.net, t: 'Contrôler une ville entière', d: 'Tous les quartiers à ton nom.', v: () => [Math.max(...CKEYS.map(c => CITIES[c].q.filter((_, i) => S.q[qk(c, i)] === 'me').length / CITIES[c].q.length)) * 100, 100], r: {resp: 100, sale: 150000}},
   {k: 'n13', c: () => !!S.net, t: 'Devenir baron', d: nb(RG[4].r) + ' de respect.', v: () => [S.resp, RG[4].r], r: {sale: 200000}},
   {k: 'n14', c: () => !!S.net, t: 'Lancer la vente en gros', d: 'Les autres gangs deviennent tes clients.', v: () => [S.net && S.net.gros ? 1 : 0, 1], r: {resp: 120}},
+  {k: 'c1', c: () => !!S.net && S.grade >= 4, t: 'Fonder ton cartel', d: 'Onglet Business, puis Cartel. De là, tu fournis le monde entier.', v: () => [car() ? 1 : 0, 1], r: {resp: 150}},
   {k: 'n15', c: () => !!S.net, t: 'Peser 10 millions', d: 'Tout compris : liquide, propre, terrains, façades.', v: () => [netWorth(), 1e7], r: {resp: 150}},
   {k: 'n16', c: () => !!S.net, t: 'Devenir parrain', d: nb(RG[5].r) + ' de respect.', v: () => [S.resp, RG[5].r], r: {sale: 2000000}},
+  {k: 'c2', c: () => !!car(), t: 'Vendre une tonne en un mois', d: 'Business, Cartel : desserre le levier qui te freine.', v: () => [car() && car().last ? car().last.q : 0, 1], r: {resp: 150}},
   {k: 'n17', c: () => !!S.net, t: 'Être présent dans 6 pays', d: 'Le bitume est le même partout.', v: () => [S.net ? Object.keys(S.net.intl).length : 0, 6], r: {resp: 300}},
+  {k: 'c3', c: () => !!car(), t: 'Avoir un pays entier à toi', d: 'Onglet Carte : investis au maximum, puis prends-le palier par palier.', v: () => [Math.max(0, ...Object.values(S.net.intl).map(c => c.d || 0)), 5], r: {resp: 220}},
   {k: 'n18', c: () => !!S.net, t: 'Devenir une légende', d: 'Ou te ranger. C’est peut-être plus dur.', v: () => [S.resp, RG[6].r], r: {sale: 20000000}},
+  {k: 'c4', c: () => !!car(), t: 'Faire bosser un autre cartel pour toi', d: 'Business, Cartel : ils te reçoivent quand tu vends assez.', v: () => [CRK.filter(rivOn).length, 1], r: {resp: 250}},
+  {k: 'c5', c: () => !!car(), t: 'Prendre 10 % du marché mondial', d: 'Domaines, routes, pays : les trois ensemble.', v: () => [car() && car().last ? car().last.part * 100 : 0, 10], r: {resp: 300}},
+  {k: 'c6', c: () => !!car(), t: 'Peser 10 milliards', d: 'Tout compris. Et il faudra bien stocker tout ça.', v: () => [netWorth(), 1e10], r: {resp: 400}},
+  {k: 'c7', c: () => !!car(), t: 'Prendre la moitié du marché mondial', d: 'Un gramme sur deux, partout, vient de chez toi.', v: () => [car() && car().last ? car().last.part * 100 : 0, 50], r: {resp: 500}},
+  {k: 'c8', c: () => !!car(), t: 'Brasser 1,8 milliard en un mois', d: 'Le record de Don Aurelio, 1989.', v: () => [S.bestM || 0, REC.mois], r: {resp: 800}},
+  {k: 'c9', c: () => !!car(), t: 'Peser 30 milliards', d: 'Plus riche que n’importe qui, dans ce métier ou dans un autre siècle.', v: () => [netWorth(), REC.nw], r: {resp: 1000}},
   {k: 'r1', c: () => !S.job && !S.net && S.flags.range, t: 'Tenir deux ans rangé', d: 'Pas de coup de fil, pas de « dernier service ».', v: () => [S.clean, 24], r: {happy: 15, mum: 15}}
 ];
 const curGoal = () => { S.goals = S.goals || {}; return GOALS.find(g => !S.goals[g.k] && g.c()) || null; };

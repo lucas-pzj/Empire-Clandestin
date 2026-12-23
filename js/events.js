@@ -239,3 +239,61 @@ EV('s_traitre', 4, 999, () => free() && S.start === 'prison' && S.flags.traitre 
 EV('s_brac', 2, 999, () => free() && S.law.brac > 0 && S.t >= 2, () => ({e: '🦶', cat: 'loi', t: 'Le bracelet sonne', x: '19 h 04. Le bracelet vibre : tu es à onze mètres de la zone. Onze. Devant toi, le ballon des gamins, au bord de la route.', ch: [
   ['Aller chercher le ballon', '', () => { S.law.brac += 1; return ok('Convocation, sermon, un mois de bracelet en plus. Et un but magnifique.', {happy: 7}); }],
   ['Rentrer en courant', '', () => ok('19 h 05. Dans les temps. Le ballon est parti sous un bus. Un silence.', {stress: 4, happy: -4})]]}));
+
+// ===================== LA VIE D'UN CARTEL =====================
+const kc = () => bs() && !!car(), kq = t => kc() && car().last && car().last.q >= t;
+EV('k_ane', 1.3, 26, kc, () => ({e: '🫏', cat: 'net', t: 'Directeur ne mange plus', x: 'L’âne du domaine n’a pas touché à son foin depuis trois jours. Sans lui, personne ne connaît le chemin. Le contremaître a pleuré au téléphone.', ch: [
+  ['Le meilleur vétérinaire du monde', 'Il arrive en jet · ' + fmt(cmy(0.002)), () => { pay(cmy(0.002)); return ok('Une carie. Une seule. Il a fallu une couronne. En or, évidemment.', {happy: 7, pop: 1}); }, poor(cmy(0.002))],
+  ['Aller le voir toi-même, avec une carotte', '', () => ok('Vous êtes restés assis deux heures. Il a mangé la carotte. Puis ton chapeau.', {happy: 9, stress: -7})],
+  ['Le remplacer par un GPS', 'Production −40 % pendant trois mois', () => { car().sec = 3; return ok('Le GPS a envoyé tout le monde dans la rivière. Directeur regarde de loin.', {happy: -5, stress: 4}); }]]}));
+EV('k_seche', 1.2, 22, () => kq(0.2) && !(car().sec > 0), () => ({e: '🌵', cat: 'net', t: 'Pas une goutte depuis six semaines', x: 'La rivière du domaine est devenue un chemin. Les feuilles font du bruit quand on passe à côté.', ch: [
+  ['Faire venir l’eau par camions', fmt(cmy(0.03)), () => { pay(cmy(0.03)); return ok('Trois cents camions. Le lendemain, il a plu. Pendant onze jours.', {stress: 2}); }, poor(cmy(0.03))],
+  ['Attendre la pluie', 'Production −40 %, peut-être trois mois', () => { if (chance(0.45)) return ok('Elle est arrivée le soir même. Directeur l’avait annoncé.', {happy: 6}); car().sec = 3; return ok('Elle attend quelqu’un d’autre, apparemment.', {stress: 5}); }]]}));
+EV('k_banane', 1.4, 24, () => kc() && car().rt.cargo > 0, () => ({e: '🍌', cat: 'net', t: 'Des bananes. Juste des bananes', x: 'Le cargo est arrivé. On a tout ouvert, tout vidé, tout goûté. Vingt mille bananes, et rien d’autre. Quelqu’un a pris le mauvais bateau.', ch: [
+  ['Les offrir aux cantines du pays', 'Popularité +', () => ok('Compote partout, pendant un mois. Un enfant t’a dessiné en banane.', {pop: 5, happy: 4})],
+  ['Les vendre, légalement', '', () => { const g = cmy(0.004); return ok('Un vrai métier. Avec des factures. Tu as trouvé ça très étrange.', {cash: g, happy: 2}); }],
+  ['Chercher l’autre bateau', 'Malice', () => { if (chance(0.35 + S.malin / 220)) return ok('Il était au bout du port, moteur allumé, capitaine endormi. Tout y est.', {sale: cmy(0.05), malin: 1}); return ok('Il est à Falk, maintenant. Elle a fait une vidéo.', {tr: 6, stress: 5}); }]]}));
+EV('k_rats', 1.5, 20, () => kc() && S.net.bil.tot > 0, () => ({e: '🐀', cat: 'net', t: 'Les rats ont un délégué', x: 'Le plus gros t’attend devant la porte, debout, avec un petit drapeau. Derrière lui, soixante autres, en rang. Ça ressemble à une négociation.', ch: [
+  ['Un accord : une palette par mois, et pas une de plus', '', () => ok('Poignée de patte. L’accord a tenu. Eux, ils ont une parole.', {sale: -cmy(0.003), happy: 6, stress: -3})],
+  ['L’embaucher à la compta', '', () => ok('Il a trouvé une erreur de quarante millions en vingt minutes. Il a aussi mangé la page.', {sale: cmy(0.015), malin: 1})],
+  ['Refermer la porte à clé', '', () => ok('Il avait la clé.', {sale: -cmy(0.01), stress: 4})]]}));
+EV('k_elast', 1.2, 26, () => kc() && S.sale > 3e7, () => ({e: '🪢', cat: 'net', t: 'Plus un seul élastique', x: 'Pénurie. Tu as acheté tous les élastiques du pays, puis ceux des pays voisins. Les liasses s’ouvrent toutes seules. On marche sur des billets.', ch: [
+  ['Racheter l’usine d’élastiques', fmt(mil(3)), () => { pay(mil(3)); return ok('Deux cents employés, quarante couleurs. Le directeur demande à quoi ça sert. Tu as dit « à des trucs ».', {happy: 5, resp: 10}); }, poor(mil(3))],
+  ['Des chouchous à la place', '', () => ok('Tout le stock de trois collèges. Les liasses sont roses. C’est très joli.', {happy: 7})],
+  ['Laisser voler', 'Tu perds un peu de liquide', () => ok('Le vent s’est levé. Le quartier d’à côté va très bien, merci.', {sale: -Math.round(Math.max(0, S.sale) * 0.02), pop: 4})]]}));
+EV('k_une', 1.4, 24, () => kq(1), () => ({e: '📰', cat: 'net', t: 'La couverture', x: 'Un magazine veut ta photo en une : « Les gens les plus riches dont personne ne sait rien ». Ils demandent si tu préfères le bleu ou le gris.', ch: [
+  ['Le bleu. Et de trois quarts', 'Respect +, traque +', () => ok('Tu es superbe. Falk l’a encadrée.', {resp: 70, happy: 9, tr: 8, pop: 3})],
+  ['Envoyer un cousin poser à ta place', '', () => ok('Il a adoré. Il signe des autographes à ton nom. Falk le suit depuis deux semaines.', {tr: -7, happy: 4})],
+  ['« Vous avez le mauvais numéro »', '', () => ok('Ils ont publié une silhouette grise. C’était quand même toi, de profil.', {tr: -2})]]}));
+EV('k_chanson', 1.1, 30, () => kq(1.5), () => ({e: '🎶', cat: 'net', t: 'Quelqu’un a écrit une chanson sur toi', x: 'Trois minutes, de l’accordéon, et un refrain où ton prénom rime avec « camion ». Elle passe à la radio. Elle passe aussi dans ta tête.', ch: [
+  ['L’adorer en public', '', () => ok('Tu l’as chantée à un mariage. Ce n’était pas ton mariage.', {pop: 6, tr: 4, happy: 6})],
+  ['Demander un deuxième couplet', '', () => ok('Il parle de l’âne. Le pays entier connaît Directeur, maintenant.', {pop: 4, happy: 7})],
+  ['Racheter les droits et l’enterrer', fmt(cmy(0.004)), () => { pay(cmy(0.004)); return ok('Plus personne ne peut la chanter. Tout le monde la siffle.', {tr: -3, pop: -3}); }, poor(cmy(0.004))]]}));
+EV('k_prix', 1.7, 20, () => kq(0.5), () => ({e: '🕯️', cat: 'net', t: 'Une page entière de prénoms', x: 'Une journaliste a publié la liste des morts d’un seul été, dans une seule ville. Pas de chiffres : des prénoms, des âges, un métier. La marchandise venait de chez toi. Il y en a cent douze.', ch: [
+  ['Tout lire, jusqu’au dernier', '', () => ok('Tu as mis deux heures. Le dernier avait ton âge quand tu as commencé.', {happy: -14, stress: 9, malin: 1})],
+  ['Payer des centres de soins, partout', fmt(cmy(0.05)) + ' · ça ne ramène personne', () => { pay(cmy(0.05)); return ok('Onze centres ouvrent. Sur la porte de l’un d’eux, quelqu’un a affiché la page.', {pop: 6, happy: -5, stress: 3}); }, poor(cmy(0.05))],
+  ['Racheter le journal', 'Ça se saura', () => ok('Le journal ferme. La page, elle, est sur tous les murs.', {pop: -9, tr: 9, happy: -9, stress: 5})]]}));
+EV('k_falk', 1.4, 20, () => kc() && car().tr > 22, () => ({e: '🌐', p: FALK, cat: 'loi', t: 'Falk t’invite à déjeuner', x: 'Une carte, une écriture droite : « Midi, terrain neutre. Je paie ma part. » Elle précise qu’elle est allergique aux noix, et aux mensonges.', ch: [
+  ['Y aller', 'Ta malice contre la sienne', () => chance(0.32 + S.malin / 190) ? ok('Elle a ri une fois. Une seule. Elle a noté l’heure. Tu as gagné du temps.', {tr: -12, malin: 1}) : ok('Tu as parlé onze minutes. Elle a dit « merci » et elle est partie avec ta serviette. Tu avais écrit dessus.', {tr: 10, stress: 6})],
+  ['Envoyer des fleurs', '', () => ok('Elle les a fait analyser. C’étaient des fleurs. Ça l’a beaucoup contrariée.', {tr: -3, happy: 3})],
+  ['Ne pas répondre', '', () => ok('Elle a déjeuné seule. Elle a réservé pour deux, même jour, l’an prochain.', {tr: 2})]]}));
+EV('k_ministre', 1.3, 20, () => kq(1), () => ({e: '🎩', cat: 'net', t: 'Un ministre a un petit souci', x: 'Il a promis trois ponts, une autoroute et la mer. Il lui manque un peu d’argent. Il t’appelle « cher ami » pour la quatrième fois.', ch: [
+  ['Payer un pont', fmt(cmy(0.03)) + ' · traque −', () => { pay(cmy(0.03)); return ok('Le pont mène à ton port. Il a trouvé ça « pratique ».', {tr: -11, pop: 3}); }, poor(cmy(0.03))],
+  ['Lui prêter Directeur', '', () => ok('L’âne a inauguré l’autoroute. Il a été applaudi plus longtemps que le ministre.', {pop: 5, happy: 6, tr: -2})],
+  ['« Qui est-ce ? »', '', () => ok('Il a raccroché. Puis il a appelé Falk.', {tr: 7})]]}));
+EV('k_hippo', 1.5, 22, () => kc() && !!S.fol.zoo, () => ({e: '🦛', cat: 'life', t: 'Il manque un hippopotame', x: 'La clôture est couchée, l’étang est vide, et le facteur est perché dans un arbre. On l’a vu au rond-point de la zone commerciale. Il a la priorité.', ch: [
+  ['Aller le chercher avec cent kilos de pastèques', '', () => ok('Il est monté dans le camion tout seul. Il a klaxonné tout le trajet.', {happy: 9, stress: -3})],
+  ['Prévenir la mairie', 'Popularité ?', () => chance(0.6) ? ok('Fermeture des écoles, distribution de pastèques, meilleure journée de l’année.', {pop: 6, happy: 5}) : ok('Il s’est assis sur la voiture du maire. Le maire n’était pas dedans. Le discours, si.', {pop: -4, stress: 5})],
+  ['Attendre qu’il rentre', '', () => chance(0.5) ? ok('Il est rentré à minuit, avec un caddie.', {happy: 6}) : ok('Il a adopté la piscine municipale. Les enfants l’ont appelé Gérard.', {pop: 5})]]}));
+EV('k_mur', 1.2, 26, () => kq(2), () => ({e: '🧱', cat: 'net', t: 'Un mur qui sonne creux', x: 'Un ouvrier perçait un trou pour accrocher un cadre. Il est tombé sur des billets. Beaucoup de billets. Personne ne se souvient de les avoir mis là. Toi non plus.', ch: [
+  ['Les remettre dans la caisse', '', () => ok('Ils sentent le plâtre et 2029.', {sale: cmy(0.03), happy: 3})],
+  ['Les partager avec toute l’équipe', '', () => ok('Un ouvrier a acheté une maison. Il a demandé un mur plein.', {loy: 8, happy: 7})],
+  ['Reboucher, et noter où c’est', '', () => ok('Tu as noté où c’est. Tu ne sais plus où tu as noté.', {malin: 1, happy: 2})]]}));
+EV('k_village', 1.2, 26, kc, () => ({e: '🏫', cat: 'net', t: 'Le village sous la colline', x: 'À côté du domaine, il y a un village. Une route en terre, une école sans toit, et des gens qui n’ont jamais eu le choix. La maire t’attend, les bras croisés.', ch: [
+  ['Le toit, la route, et un médecin', fmt(cmy(0.012)), () => { pay(cmy(0.012)); return ok('Elle a décroisé un bras. « On verra. » C’est déjà énorme.', {pop: 7, happy: 6}); }, poor(cmy(0.012))],
+  ['Lui demander ce qu’elle veut, elle', '', () => ok('« Que mes élèves fassent autre chose que vos rangées. » Tu n’as rien répondu.', {happy: -7, stress: 4, pop: 2})],
+  ['Faire demi-tour', '', () => ok('Dans le rétro, elle n’a pas bougé.', {happy: -5})]]}));
+EV('k_president', 1.6, 18, () => bs() && S.pol.r >= 2, () => ({e: '🎙️', cat: 'life', t: 'Question du premier rang', x: 'Conférence de presse. Une journaliste se lève, sans notes. « Votre fortune a été multipliée par neuf mille. Vous vendez quoi, exactement ? »', ch: [
+  ['« De la logistique »', '', () => ok('Rires dans la salle. Elle, non. Elle a noté.', {pop: -2, tr: 4})],
+  ['Répondre par un hôpital de plus', fmt(mil(60)), () => { pay(mil(60)); return ok('Applaudissements. La question flotte encore dans la pièce.', {pop: 7, tr: -2}); }, poor(mil(60))],
+  ['Quitter la salle', '', () => ok('La chaise vide a fait la une.', {pop: -7, stress: 5})]]}));

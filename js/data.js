@@ -135,7 +135,7 @@ const RG = [
   {n: 'Parrain',           e: '👑', r: 5600},
   {n: 'Légende',           e: '🗿', r: 14000}
 ];
-const RG_UP = ['', 'les halls, les centrales de livraison, l’ecsta et les embrouilles de quartier', 'les gros fours, les soirées, la coke, les alliances et les façades sérieuses', 'l’héro, les pays étrangers et un ami à la mairie', 'les supermarchés, la vente en gros et Monsieur Brouillard', 'un tribut des autres gangs chaque mois et la banque privée', 'plus rien. Il n’y a plus rien au-dessus'];
+const RG_UP = ['', 'les halls, les centrales de livraison, l’ecsta et les embrouilles de quartier', 'les gros fours, les soirées, la coke, les alliances et les façades sérieuses', 'l’héro, les pays étrangers et un ami à la mairie', 'les supermarchés, la vente en gros, Monsieur Brouillard et ton propre cartel', 'les gangs qui bossent pour toi, les sociétés géantes et la banque privée', 'plus rien. Au-dessus, il ne reste que Don Aurelio'];
 
 // ---------- Monter dans un réseau (s = paye en liquide, min = mois au poste d'avant, rel = confiance du boss) ----------
 const RANKS = [
@@ -361,5 +361,11 @@ const ACH = [
   ['marin', '⚓', 'Pied marin', 'Finir un convoi en mer sans un choc'], ['lacets', '🏔️', 'Roi des lacets', 'Finir la montagne sans toucher la barrière'], ['soiree', '🌙', 'Physionomiste', 'Faire 90 ou plus à la soirée'], ['voisins', '🪴', 'Voisin de l’année', 'Un terrain à 90 de voisinage'],
   ['nego', '🤝', 'Langue d’or', 'Un accord à 90 ou plus avec un chef'], ['manches', '🥊', 'Trois à zéro', 'Gagner une guerre sans perdre une manche'], ['judas', '🗡️', 'Trente deniers', 'Trahir un allié'], ['infil', '🕵️', 'Six mois sous un faux nom', 'Garder un infiltré six mois chez un rival'],
   ['bras', '🤝', 'Deuxième téléphone', 'Nommer un bras droit'], ['razzia', '🏴', 'Table rase', 'Prendre cinq quartiers d’un seul coup'], ['valise', '🧳', 'La grosse valise', 'Racheter un gang entier'], ['cles', '🗝️', 'Clés en main', 'Ouvrir plusieurs terrains d’un seul coup'], ['nuit', '🌃', 'La grande nuit', 'Prendre tout le pays en une nuit'],
-  ['clan', '🃏', 'Ton banc dans la cour', 'Rejoindre un clan en prison'], ['nouilles', '🍜', 'Baron des nouilles', 'Avoir 100 paquets de nouilles']
+  ['clan', '🃏', 'Ton banc dans la cour', 'Rejoindre un clan en prison'], ['nouilles', '🍜', 'Baron des nouilles', 'Avoir 100 paquets de nouilles'],
+  ['cartel', '👑', 'Une clairière et un âne', 'Fonder ton cartel'], ['tonne', '⚖️', 'Ça commence à peser', 'Vendre une tonne en un mois'], ['moitie', '🌓', 'Un gramme sur deux', 'Tenir la moitié du marché mondial'], ['monde80', '🌍', 'La planète entière', 'Tenir 80 % du marché mondial'],
+  ['paysE', '🏴', 'Un pays dans la poche', 'Avoir un pays entier à toi'], ['pays5', '🗺️', 'Collectionneur', 'Avoir cinq pays entiers à toi'], ['vassal', '👊', '« Patron »', 'Un gang bosse pour toi'], ['couronne', '🦜', 'Le genou à terre', 'Un cartel bosse pour toi'], ['seul', '♟️', 'Seul au sommet', 'Les cinq cartels bossent pour toi'],
+  ['chats', '🐈', 'Brigade féline', 'Engager quarante chats'], ['chasseur', '🐀', 'Dératiseur', 'Faire 90 ou plus à la chasse aux rats'], ['geant', '🏢', 'Conseil d’administration', 'Acheter une société géante'], ['holding', '🏙️', 'Tout est légal', 'Posséder toutes les sociétés géantes'],
+  ['folie', '🎡', 'Personne n’en a besoin', 'Faire une première folie'], ['hippo', '🦛', 'Il a un avocat', 'Ouvrir ton zoo'], ['xanadu', '🏛️', 'Trop, c’est bien', 'Faire huit folies'], ['mecene', '💛', 'Ruban coupé', 'Financer un grand chantier'], ['dette', '💶', 'Un petit virement', 'Payer une part de la dette du pays'],
+  ['elu', '🎗️', 'Mains serrées', 'Gagner une élection'], ['presid', '🦚', 'Chers compatriotes', 'Devenir président ou présidente'], ['classe', '📈', 'Dans le classement', 'Entrer chez les plus riches du milieu'], ['podium', '🥉', 'Sur le podium', 'Entrer dans les trois premiers'],
+  ['mois18', '💸', 'Comme en 1989', 'Brasser 1,8 milliard en un mois'], ['legende30', '🌹', 'Adieu, Jardinier', 'Dépasser la fortune de Don Aurelio']
 ];

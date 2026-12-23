@@ -6,12 +6,13 @@ const BDT = {
   dem: {n: 'Les demandes', e: '💬', d: 'L’équipe, les guetteurs, les voisins : tout passe par lui'},
   ter: {n: 'Les terrains', e: '📍', d: 'Nomme les gérants, agrandit, décore, calme les voisins'},
   exp: {n: 'L’expansion', e: '🏗️', d: 'Ouvre de nouveaux terrains, gérant compris'},
-  arg: {n: 'L’argent et la came', e: '🧼', d: 'Blanchit, achète façades et matériel, soigne les fournisseurs'}
+  arg: {n: 'L’argent et la came', e: '🧼', d: 'Blanchit, achète façades et matériel, soigne les fournisseurs'},
+  car: {n: 'Le cartel', e: '👑', d: 'Domaines, routes, pays, cartels : il desserre le levier qui te freine'}
 };
-const BDK = ['dem', 'ter', 'exp', 'arg', 'law'], BDL = [30, 45, 60];
+const BDK = ['dem', 'ter', 'exp', 'arg', 'car', 'law'], BDL = [30, 45, 60];
 const BDB = [[0.15, 'Prudent'], [0.35, 'Normal'], [0.65, 'À fond']];
 const BDZ = {ici: 'Mes villes', fr: 'La France', wo: 'Le monde'};
-const newBd = () => ({id: null, on: {dem: 1, ter: 1, exp: 0, arg: 1, law: 1}, bud: 1, z: 'ici', lim: 1, rep: null, tot: {d: 0, o: 0}, t: 0, disc: 0});
+const newBd = () => ({id: null, on: {dem: 1, ter: 1, exp: 0, arg: 1, law: 1, car: 1}, bud: 1, z: 'ici', lim: 1, rep: null, tot: {d: 0, o: 0}, t: 0, disc: 0});
 const bras = () => S && S.net && S.net.bd && S.net.bd.id ? S.net.crew.find(p => p.id === S.net.bd.id) || null : null;
 const brasHere = () => { const p = bras(); return p && !(p.off > 0) ? p : null; };
 const brasOn = k => { const p = brasHere(); return !!(p && S.net.bd.on[k]); };
@@ -42,19 +43,21 @@ function brasSet(p) {
 }
 
 // ---------- Son mois ----------
-let BR = null;   // {left: budget restant, r: rapport, p: bras droit}
+let BR = null;   // {left: budget en liquide, cl: budget en propre, r: rapport, p: bras droit}
 const bdSee = (e, x, c, w) => { BR.r.l.push({e, x, c: c || 0, w: w || 0}); };
 const bdBuy = c => { c = Math.round(c); if (c > BR.left || !canPay(c)) return false; pay(c); BR.left -= c; BR.r.c += c; return true; };
 // les keufs n'attendent pas : si le liquide est parti au lavage, on tape dans le propre, avec la même limite
-const bdBuyL = c => { if (bdBuy(c)) return true; c = Math.round(c); if (S.law.gel > 0 || c > S.cash * BDB[S.net.bd.bud][0]) return false; S.cash -= c; BR.r.c += c; return true; };
+const bdBuyC = c => { c = Math.round(c); if (S.law.gel > 0 || c > BR.cl || c > S.cash) return false; S.cash -= c; BR.cl -= c; BR.r.c += c; return true; };
+const bdBuyL = c => bdBuy(c) || bdBuyC(c);
+const bdMax = () => Math.max(BR.left, S.law.gel > 0 ? 0 : BR.cl);
 const bdBill = () => { const L = S.net.last; return L ? L.cogs + L.wages + L.fx + L.crew + L.bribe + (L.atel || 0) : inf(1500); };
 const bdFree = () => Math.max(0, S.sale - bdBill() * 0.75 - inf(500));   // on garde toujours de quoi payer le mois
 const BDQ = ['{p} voulait une chaise avec des accoudoirs. [Il/Elle] l’a.', '{p} a perdu les clés du local. Deux fois. C’est réglé.', '{p} voulait son mardi. [Il/Elle] a eu son mercredi.', '{p} s’est [fâché/fâchée] avec le chat du hall. Médiation réussie.', '{p} demandait qui avait mangé son sandwich. Enquête classée.', '{p} trouvait son talkie « trop vert ». Il est noir, maintenant.', '{p} cherchait un cadeau pour sa mère. Ce sera une bougie.', '{p} avait froid aux pieds. Chaussettes fournies.', '{p} voulait changer de banc. On a changé le banc.', '{p} avait une idée. [Il/Elle] l’a expliquée pendant une heure.', '{p} voulait juste qu’on l’écoute. C’est fait.', '{p} trouvait la file « trop longue ». C’est le but, {p}.'];
 function brasRun(first1) {
   const n = S.net, p = brasHere(); if (!p) return 0; const B = n.bd;
   // le jour où tu le nommes, il vide la pile des demandes et place des gérants, sans toucher au budget
-  BR = {left: bdFree() * (first1 ? 0.05 : BDB[B.bud][0]), p, r: {t: S.t, l: [], c: 0, d: 0}}; B.rep = BR.r;
-  if (B.on.dem) bdDem(first1); if (B.on.law) bdLaw(); if (B.on.arg && !first1) bdArg(); if (B.on.ter) bdTer(first1); if (B.on.exp && !first1) bdExp();
+  BR = {left: bdFree() * (first1 ? 0.05 : BDB[B.bud][0]), cl: first1 ? 0 : Math.max(0, S.cash) * BDB[B.bud][0], p, r: {t: S.t, l: [], c: 0, d: 0}}; B.rep = BR.r;
+  if (B.on.dem) bdDem(first1); if (B.on.law) bdLaw(); if (B.on.arg && !first1) bdArg(); if (B.on.car && !first1) bdCar(); if (B.on.ter) bdTer(first1); if (B.on.exp && !first1) bdExp();
   B.rep.l.sort((a, b) => b.w - a.w); return BR.r.d;
 }
 function brasMonth() {
@@ -84,6 +87,8 @@ function bdLaw() {
   if (m && S.heat > lim + 4) { const z = A.fete.cost(); if (bdBuyL(z)) { m--; const a = feteDrop() * k; S.heat = clamp(S.heat - a); for (const f of n.fours) f.vois = clamp(voisV(f) + 2); bdSee('🎪', 'Fête de quartier : chaleur −' + Math.round(a), z, 5); } }
   if (m && S.dos > lim + 4 && S.law.av && !S.law.trial && waitM('vice', 3) === true) { const z = A.vice.cost(); if (bdBuyL(z)) { S.flags.vice = S.t; const w = chance(viceP()), a = w ? viceDos() : 4; S.dos = clamp(S.dos - a); bdSee('⚖️', w ? law().n + ' a trouvé la faille' : law().n + ' n’a rien trouvé, cette fois', z, 6); } }
   S.dst = DST.reduce((a, x, i) => S.dos >= x.v ? i : a, 0);
+  // Falk : un dîner de ministres dès que la traque dépasse la limite
+  const c = car(); if (c && c.tr > lim) { const z = cmy(0.03), a = dinDrop() * (k + 0.1); if (bdBuyL(z)) { c.tr = clamp(c.tr - a); bdSee('🌐', 'Dîner avec des ministres : traque −' + Math.round(a), z, 6); } else bdSee('🌐', 'Pas de quoi inviter les ministres ce mois-ci', 0, 6); }
 }
 // donne un gérant à un terrain : quelqu'un de libre, sinon une nouvelle tête
 function bdGer(f, o) {
@@ -128,15 +133,19 @@ function bdExp() {
   if (!did && !cs.length && S.t - (S.seen.bdz || -99) >= 6) { S.seen.bdz = S.t; bdSee('🗺️', B.z === 'ici' ? 'Plus un quartier libre dans tes villes. Élargis sa zone' : 'Plus un quartier libre en France. Il va falloir en prendre à quelqu’un', 0, 5); }
 }
 function bdArg() {
-  const n = S.net, p = BR.p, L = n.last, share = BDB[n.bd.bud][0]; n.auto = true;
+  const n = S.net, p = BR.p; n.auto = true;
   // la planque suit les ventes
   const X = STASH[n.stash + 1]; if (X && X.r <= S.grade && sum(Object.values(needKg()), x => x) * 1.2 > stashCap() && bdBuy(inf(X.p))) { n.stash++; bdSee('🗝️', 'Nouvelle planque : ' + X.n.toLowerCase(), inf(X.p), 6); }
   // le blanchiment, et des façades quand le liquide déborde
   if (S.law.gel <= 0) {
+    bdGea();
     if (lavCap() > 0) n.lav = S.dos > 66 ? 1 : S.dos < 30 && S.sale > lavCap() * 4 ? 3 : 2;
-    const keep = 1.15 * bdBill(), over = S.sale - keep - lavCap() * LAVN[Math.max(1, n.lav)][0]; const l = over > lavCap() * 0.5 ? Object.keys(FRONTS).filter(k => FRONTS[k].r <= S.grade && (n.fronts[k] || 0) < 3).map(k => ({k, z: inf(FRONTS[k].p)})).filter(x => x.z <= BR.left || x.z <= S.cash * share).sort((a, b) => FRONTS[b.k].cap - FRONTS[a.k].cap)[0] : null;
-    if (l) { let good = false; if (l.z <= S.cash * share) { S.cash -= l.z; BR.r.c += l.z; good = true; } else if (bdBuy(l.z)) { S.dos = clamp(S.dos + 2); good = true; } if (good) { n.fronts[l.k] = (n.fronts[l.k] || 0) + 1; if (!n.lav) n.lav = 2; if (l.k === 'burger') ach('clin'); if (l.k === 'banque') ach('banque'); fx({resp: 6 + FRONTS[l.k].r * 6}); logm('🧼 Nouvelle façade : ' + FRONTS[l.k].n + '.'); bdSee(FRONTS[l.k].e, 'Nouvelle façade : ' + FRONTS[l.k].n, l.z, 7); } }
+    const keep = 1.15 * bdBill(), over = S.sale - keep - lavCap() * LAVN[Math.max(1, n.lav)][0]; const l = over > lavCap() * 0.5 ? Object.keys(FRONTS).filter(k => FRONTS[k].r <= S.grade && (n.fronts[k] || 0) < 3).map(k => ({k, z: inf(FRONTS[k].p)})).filter(x => x.z <= BR.left || x.z <= BR.cl).sort((a, b) => FRONTS[b.k].cap - FRONTS[a.k].cap)[0] : null;
+    if (l) { let good = false; if (bdBuyC(l.z)) good = true; else if (bdBuy(l.z)) { S.dos = clamp(S.dos + 2); good = true; } if (good) { n.fronts[l.k] = (n.fronts[l.k] || 0) + 1; if (!n.lav) n.lav = 2; if (l.k === 'burger') ach('clin'); if (l.k === 'banque') ach('banque'); fx({resp: 6 + FRONTS[l.k].r * 6}); logm('🧼 Nouvelle façade : ' + FRONTS[l.k].n + '.'); bdSee(FRONTS[l.k].e, 'Nouvelle façade : ' + FRONTS[l.k].n, l.z, 7); } }
   }
+  // les billets au sec, et des chats si les rats sont passés
+  if (S.sale > bilCap() * 0.7 && bilUp() && bdBuyL(bilUp())) { bilGo(); bdSee(BILC[n.bil.lv].e, 'Les billets déménagent : ' + BILC[n.bil.lv].n.toLowerCase(), 0, 6); }
+  if (n.bil.tot && !n.bil.cats && bdBuyL(catP())) { n.bil.cats = 1; ach('chats'); logm('🐈 Quarante chats prennent leur service.'); bdSee('🐈', 'Quarante chats engagés contre les rats', catP(), 5); }
   // les contrats fournisseurs
   let m = p.sk >= 4 ? 2 : 1; for (const s of Object.keys(S.sup).filter(s => supOk(s) && !(S.sup[s].ct && S.sup[s].ct.t > 0) && SUPS[s].p.some(k => n.menu[k])).sort((a, b) => S.sup[b].rel - S.sup[a].rel)) {
     if (!m) break; m--; const u = S.sup[s]; if (chance(clamp(0.3 + p.sk * 0.08 + (u.rel - 50) / 120 + (S.parole - 55) / 260 + pow('nego') * 0.03, 0.1, 0.92))) { u.ct = {d: clamp(0.045 + p.sk * 0.012 + rnd(0, 0.025), 0.05, 0.14), t: 6}; u.rel = clamp(u.rel + 3); bdSee('📄', 'Contrat avec ' + loN(SUPS[s].n) + ' : −' + Math.round(u.ct.d * 100) + ' % pendant six mois', 0, 5); } else u.rel = clamp(u.rel - 1);
@@ -157,6 +166,31 @@ function bdArg() {
   const G1 = Object.keys(UPG).filter(k => !n.upg[k] && UPG[k].r <= S.grade && inf(UPG[k].p) <= BR.left * 0.6).sort((a, b) => UPG[a].p - UPG[b].p)[0]; if (G1 && bdBuy(inf(UPG[G1].p))) { const U = UPG[G1]; n.upg[G1] = S.t + 1; fx({resp: 6 + U.r * 6}); logm(U.e + ' ' + U.n + '.'); bdSee(U.e, U.n + ' : en place', inf(U.p), 6); }
   // la serre et le labo
   for (const a of ['serre', 'labo']) { const x = n.prod[a]; if (!x || x.et > 48) continue; const z = inf(ATEL[a].p[x.lv - 1] * 0.05); if (!bdBuy(z)) continue; x.et = clamp(x.et + 38); x.stop = 0; bdSee('🔧', a === 'serre' ? 'Serre révisée' : 'Labo révisé', z, 2); }
+}
+
+// une société géante, quand le liquide ou le propre débordent
+function bdGea() {
+  const n = S.net, pot = S.sale - 1.15 * bdBill() - lavCap(); if (S.grade < 5 || (pot < lavCap() * 0.3 && S.cash < 3e9)) return;
+  const k = GEK.filter(x => !n.gea[x] && GEA[x].inc > 0 && geaP(x) <= BR.cl).sort((a, b) => GEA[b].cap - GEA[a].cap)[0]; if (!k) return; const z = geaP(k); if (S.cash < z) return;
+  geaBuy(k); BR.cl -= z; BR.r.c += z; fx({resp: 40}); bdSee(GEA[k].e, 'Nouvelle société : ' + GEA[k].n, z, 9);
+}
+// le cartel : il desserre le levier qui bloque, et il s'arrête quand le budget ne suit plus
+function bdCar() {
+  const n = S.net, c = car(), p = BR.p; if (!c || (S.law.prison > 0 && !(S.law.jail && S.law.jail.ord === 'o'))) return; let m = 1 + Math.floor(p.sk / 2), did = 0, tot = 0;
+  while (m-- > 0) {
+    const P = carPlan(); let done = false;
+    if (P.bl === 'pr') { const z = domP(); if (z && bdBuyL(z)) { const D = domUp(z); bdSee('🌱', 'Le domaine grandit : ' + D.n.charAt(0).toLowerCase() + D.n.slice(1), z, 9); done = true; } }
+    else if (P.bl === 'tr') { const l = RTK.filter(k => (c.rt[k] || 0) < CROUT[k].mx && rtP(k) <= bdMax()).sort((a, b) => CROUT[b].t - CROUT[a].t)[0]; if (l) { const z = rtP(l); if (bdBuyL(z)) { rtUp(l, z); bdSee(CROUT[l].e, 'Nouvelle route : ' + CROUT[l].n.toLowerCase(), z, 9); done = true; } } }
+    else {
+      const rv = CRK.find(k => !rivOn(k) && !rivWhy(k) && rivO(k).rel >= 25 && rivP(k) <= bdMax()), py = Object.keys(n.intl).filter(k => !palWhy(k) && palP(k) <= bdMax()).sort((a, b) => palP(a) - palP(b))[0];
+      if (rv) { const z = rivP(rv); if (bdBuyL(z)) { c.inv += z; rivWin(rv, 60); fx({resp: 60}); bdSee(CRIV[rv].e, CRIV[rv].n + (/^La /.test(CRIV[rv].n) ? ' bosse' : ' bossent') + ' maintenant pour toi', z, 10); done = true; } }
+      else if (py) { const z = palP(py); if (bdBuyL(z)) { const X = palUp(py); fx({resp: 14, dos: 1}); bdSee(COUNTRIES[py].e, cap1(X.n) + ' ' + enP(py) + ' : à nous', z, 9); done = true; } }
+    }
+    if (!done) break; did++;
+  }
+  // les cartels qui s'éloignent : un cadeau avant qu'il soit trop tard
+  for (const k of CRK) if (rivOn(k) && c.riv[k].rel < 42) { const z = mil(CRIV[k].w * 1.2); if (bdBuyL(z)) { c.riv[k].rel = clamp(c.riv[k].rel + 14); bdSee('🎁', 'Un cadeau pour ' + CRIV[k].b.n, z, 3); } }
+  if (!did && S.t - (S.seen.bdk || -99) >= 6) { const P = carPlan(); S.seen.bdk = S.t; bdSee('👑', {pr: domP() ? 'Le cartel attend le prochain domaine : ' + fmt(domP()) : 'Le cartel produit déjà au maximum', tr: 'Le cartel attend de quoi payer une route de plus', ve: 'Ton réseau de vente est plein : il faut des terrains ou des pays de plus'}[P.bl], 0, 4); }
 }
 
 // ---------- Les petits events qu'il règle sans te déranger ----------
@@ -191,9 +225,9 @@ function brasHtml() {
   const f = p.g === 'f', due = storyDue(p), R = B.rep, free = bdFree() * BDB[B.bud][0];
   return card('🤝 Ton bras droit', `<div class="bdh"><button data-a="crew" data-id="${p.id}" aria-label="Fiche ${esc(de(first(p)))}">${face(p, 68)}</button><div><b>${esc(p.n)}</b><small>${'★'.repeat(p.sk)}${'☆'.repeat(5 - p.sk)} · ${esc(loyG(p))}</small><small>${p.off > 0 ? `<span class="bad">${esc(bdAbs(p))}</span>` : esc(bdSay(p))}</small></div></div><div class="bdb"><button class="mini" data-a="crew" data-id="${p.id}">Sa fiche</button><button class="mini" data-a="bras">Changer</button></div>` +
     (due ? `<button class="alert mid" data-a="go" data-go="s:${p.id}">💬 ${f ? 'Elle' : 'Il'} a un truc à te raconter, quand tu veux<span>›</span></button>` : '') +
-    `<h4>${f ? 'Elle' : 'Il'} s’occupe de quoi ?</h4>` + BDK.map(k => `<div class="bdr"><i>${BDT[k].e}</i><span><b>${BDT[k].n}</b><small>${BDT[k].d.replace('par lui', f ? 'par elle' : 'par lui')}</small></span><button class="sw ${B.on[k] ? 'on' : ''}" data-a="bdt" data-k="${k}" aria-pressed="${!!B.on[k]}" aria-label="${esc(BDT[k].n)}"><i></i></button></div>`).join('') +
+    `<h4>${f ? 'Elle' : 'Il'} s’occupe de quoi ?</h4>` + BDK.filter(k => k !== 'car' || car()).map(k => `<div class="bdr"><i>${BDT[k].e}</i><span><b>${BDT[k].n}</b><small>${BDT[k].d.replace('par lui', f ? 'par elle' : 'par lui')}</small></span><button class="sw ${B.on[k] ? 'on' : ''}" data-a="bdt" data-k="${k}" aria-pressed="${!!B.on[k]}" aria-label="${esc(BDT[k].n)}"><i></i></button></div>`).join('') +
     (B.on.exp ? `<h4>${f ? 'Elle' : 'Il'} ouvre où ?</h4>${seg('bdn', 'z', Object.keys(BDZ).map(k => [k, BDZ[k]]), B.z)}${B.z === 'wo' && S.grade < 3 ? '<p class="mut sm">L’étranger s’ouvre quand tu seras caïd.</p>' : ''}` : '') +
     (B.on.law ? `<h4>Les keufs, sous quelle limite ?</h4>${seg('bdn', 'lim', BDL.map((x, i) => [i, x]), B.lim)}<p class="mut sm">Au-dessus, ${f ? 'elle' : 'il'} fait profil bas et le ménage. Les ventes ralentissent un peu à chaque fois.</p>` : '') +
-    `<h4>Son budget</h4>${seg('bdn', 'bud', BDB.map((x, i) => [i, x[1]]), B.bud)}<p class="mut sm">Jamais plus de ${Math.round(BDB[B.bud][0] * 100)} % de ton liquide disponible par mois. Là, ça fait <b>${fmt(free)}</b>. De quoi payer l’équipe est toujours mis de côté. Si le liquide manque, les façades et les keufs se paient en propre, avec la même limite.</p>` +
+    `<h4>Son budget</h4>${seg('bdn', 'bud', BDB.map((x, i) => [i, x[1]]), B.bud)}<p class="mut sm">Jamais plus de ${Math.round(BDB[B.bud][0] * 100)} % de ton liquide disponible par mois. Là, ça fait <b>${fmt(free)}</b>. De quoi payer l’équipe est toujours mis de côté. Si le liquide manque, les façades, les keufs${car() ? ' et le cartel' : ''} se paient en propre, avec la même limite.</p>` +
     (R && R.t === S.t && R.l.length ? `<h4>Ce mois-ci${R.c > 0 ? ' · ' + fmt(R.c) : ''}</h4>${R.l.map(bdLine).join('')}` : '') + (B.tot.d + B.tot.o ? `<p class="mut sm">Depuis le début : ${nb(B.tot.d)} demande${B.tot.d > 1 ? 's' : ''} réglée${B.tot.d > 1 ? 's' : ''}${B.tot.o ? ', ' + nb(B.tot.o) + ' ouverture' + (B.tot.o > 1 ? 's' : '') : ''}.</p>` : ''), 'bras');
 }

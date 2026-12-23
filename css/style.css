@@ -172,3 +172,16 @@ body.lock #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}html.
 .team+.acts,.acts+.team,.acts+.det,.team+.det{margin-top:9px}
 .ucard .ring{background:none}.ucard .ring svg{display:block}
 .trd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:10px 0 4px;padding:9px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:15.5px}.trd span:first-child{flex:1 1 auto;color:var(--mut)}.trd b{font-weight:700}
+/* ===== le cartel et les milliards ===== */
+.lev{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:2px 9px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px 11px 9px;margin:6px 0}.lev>i{font-style:normal;font-size:21px;text-align:center}.lev span b{display:block;font-weight:600;line-height:1.2}.lev span small{display:block;font-size:13px;color:var(--mut);line-height:1.3}.lev em{font:italic 800 21px/1 'Barlow Condensed',sans-serif;white-space:nowrap}
+.lev u{grid-column:1/-1;display:block;height:9px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:5px;text-decoration:none}.lev u b{display:block;height:100%;border-radius:5px;background:var(--good)}
+.lev.bl{border-color:var(--or);background:color-mix(in srgb,var(--or) 11%,var(--card2))}.lev.bl u b{background:var(--or)}.lev.okk u b{background:#e2a312}
+.mkt{display:flex;height:18px;border-radius:9px;background:var(--line);overflow:hidden;margin:4px 0 10px;gap:2px}.mkt i{display:block;height:100%}
+.rte{animation:rte 1.6s linear infinite}@keyframes rte{to{stroke-dashoffset:-22}}
+.rat{animation:rat 6s linear infinite}.rat.r2{animation-duration:8s;animation-delay:-3s}.rat.r3{animation-duration:4.8s;animation-delay:-1.4s}@keyframes rat{from{transform:translateX(-40px)}to{transform:translateX(440px)}}
+.feu{transform-box:fill-box;transform-origin:center;animation:feu 2.6s ease-out infinite}@keyframes feu{0%{transform:scale(.1);opacity:0}18%{opacity:1}60%{transform:scale(1);opacity:1}100%{transform:scale(1.12);opacity:0}}
+.roue{transform-origin:352px 158px;animation:roue 26s linear infinite}@keyframes roue{to{transform:rotate(360deg)}}.flot{animation:flot 5s ease-in-out infinite alternate}@keyframes flot{from{transform:translate(-5px,0)}to{transform:translate(5px,2px)}}
+.oreille{transform-box:fill-box;transform-origin:50% 100%;animation:pousse 1.8s ease-in-out infinite alternate}
+.rich{gap:6px}.rich .ucard{padding:6px 10px}.rich .me{border-color:var(--or);background:color-mix(in srgb,var(--or) 14%,var(--card))}
+.sh-body .ulist{margin:8px 0}
+.ulist+.acts,.ulist+.acts.top{margin-top:9px}

@@ -5,6 +5,7 @@ Quatre départs (guetteur, indé, héritier du clan, sortie de prison), 16 ville
 Version 2 : terrains à décorer et voisins à garder de bonne humeur, marques, serre et labo, chefs rivaux à convaincre en face à face, guerres en manches, infiltrés, et la prison en grand (clans, marché des nouilles, intérim, évasion).
 Version 3 : un bras droit qui règle les demandes et automatise les terrains, l’expansion, l’argent et la came, et de quoi tout prendre d’un coup : une ville, un gang, tous les quartiers libres, ou le pays entier en une nuit. Sept mini-jeux.
 Version 3.1 : chaleur et dossier montent environ deux fois moins vite, chaque geste pour les calmer en enlève plus, le bras droit peut les garder sous une limite, et trois gros moyens arrivent dans l’onglet Keufs.
+Version 4 : de quoi brasser des milliards. Ton propre cartel (domaines, routes, cinq cartels rivaux), des pays entiers palier par palier, des gangs qui bossent pour toi, dix sociétés géantes, des rats qui mangent les billets, des folies de milliardaire, de grands travaux et des élections, un classement des plus riches avec un record à battre, et une brigade mondiale aux trousses. Ce que tu gagnes suit la taille de ton empire. Huit mini-jeux.
 
 Jouer : ouvre `index.html` (ou la page GitHub Pages). Sauvegarde automatique dans le navigateur, 3 emplacements + code de sauvegarde.
 

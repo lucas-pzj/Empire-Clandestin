@@ -24,8 +24,8 @@ const NF1 = new Intl.NumberFormat('fr-FR', {maximumFractionDigits: 1, minimumFra
 const NFK = new Intl.NumberFormat('fr-FR', {maximumFractionDigits: 1});
 function fmt(n) {
   n = +n || 0; const a = Math.abs(n), s = n <= -0.5 ? '−' : '';
-  if (a >= 1e9) return s + NF2.format(a / 1e9) + ' Md€';
-  if (a >= 1e6) return s + NF2.format(a / 1e6) + ' M€';
+  if (a >= 1e9) return s + NF2.format(a / 1e9) + '\u00a0Md€';
+  if (a >= 1e6) return s + NF2.format(a / 1e6) + '\u00a0M€';
   return s + NF0.format(Math.round(a)) + ' €';
 }
 const sfmt = n => (n >= 0.5 ? '+' : '') + fmt(n);
@@ -61,7 +61,7 @@ function buyOpts(cost, label, f, fl) {
 // ---------- Le réseau ----------
 function newNet(name, color) {
   const st = {}; for (const k of PKEYS) st[k] = {kg: 0, q: 60, c: 0};
-  return {name, color, N: 5, fours: [], st, menu: {shit: 1, beuh: 1}, auto: true, coupe: 0, P: 1, wage: 1, stash: 0, crew: [], upg: {}, fronts: {}, lav: 0, gros: null, intl: {}, hist: [], last: null, since: S.t, cand: null, miss: 0, mq: {}, prod: {serre: null, labo: null}, seg: newSeg(), hab: [], house: null, bd: newBd()};
+  return {name, color, N: 5, fours: [], st, menu: {shit: 1, beuh: 1}, auto: true, coupe: 0, P: 1, wage: 1, stash: 0, crew: [], upg: {}, fronts: {}, lav: 0, gros: null, intl: {}, hist: [], last: null, since: S.t, cand: null, miss: 0, mq: {}, prod: {serre: null, labo: null}, seg: newSeg(), hab: [], house: null, bd: newBd(), car: null, gea: {}, bil: {lv: 0, cats: 0, eat: 0, tot: 0}};
 }
 function mkFour(k, city, qi, o) {
   return Object.assign({id: uid(), k, city, qi, R: 3.5, fame: 0, ger: null, closed: 0, boost: 0, own: S.t, last: null, hist: [], pause: false, p: Math.round(KINDS[k].p * S.eco.infl), rv: [], dec: {}, vois: 50, cons: 'n', dm: null}, o || {});
@@ -97,9 +97,9 @@ const frontValue = () => S.net ? sum(Object.keys(S.net.fronts), k => S.net.front
 const ctryValue = c => 10 * Math.max(0, c.av == null ? c.inc || 0 : c.av);
 const intlValue = () => S.net ? sum(Object.values(S.net.intl), ctryValue) : 0;
 const grosValue = () => S.net && S.net.gros ? ctryValue(S.net.gros) : 0;
-function netValue() { return S.net ? sum(S.net.fours, fourValue) + stockValue() + frontValue() + intlValue() + grosValue() + atelValue() : 0; }
+function netValue() { return S.net ? sum(S.net.fours, fourValue) + stockValue() + frontValue() + intlValue() + grosValue() + atelValue() + carValue() + geaValue() : 0; }
 const homeValue = () => S.homeOwned ? HOMES[S.home].buy * S.eco.infl : 0;
-const luxValue = () => sum(Object.keys(S.lux), k => S.lux[k] ? LUX[k].p * 0.6 : 0) + CARS[S.car].p * 0.45;
+const luxValue = () => sum(Object.keys(S.lux), k => S.lux[k] ? LUX[k].p * 0.6 : 0) + CARS[S.car].p * 0.45 + folValue();
 const invValue = () => S.inv.livret + S.inv.etf + S.inv.crypto;
 const netWorth = () => S.cash + S.sale + S.off + netValue() + homeValue() + luxValue() + invValue() - (S.debt ? S.debt.a : 0);
 
@@ -124,8 +124,8 @@ function baseState(o) {
     mum: {rel: 72, know: 4, alive: true, last: 0}, job: null, net: null, legit: null, clean: 0, xp: {best: -1},
     ppl: {}, partner: null, married: false, kids: [], wantKid: false, home: 'mere', homeOwned: false, car: 'pied', lux: {}, inv: {livret: 0, etf: 0, crypto: 0}, edu: {done: {}, cur: null},
     gangs, q, mk, sup, law: {av: 0, rec: 0, prison: 0, jail: null, trial: null, cav: 0, hit: 0, gel: 0, rip: false, elu: false, brac: 0}, debt: null,
-    eco: {infl: 1, conf: 1, crs: 0, grv: 0}, used: {}, seen: {}, flags: {}, arc: {}, ach: {}, log: [], hist: {nw: []}, sms: [], stat: {}, news: null, goal: 0, over: false, savedAt: 0, last: null, tab: 'home', yearStart: 0, parole: 60};
-  S.flags.nv2 = S.flags.nv3 = S.flags.nv4 = 1; return S;
+    eco: {infl: 1, conf: 1, crs: 0, grv: 0}, used: {}, seen: {}, flags: {}, arc: {}, ach: {}, log: [], hist: {nw: []}, sms: [], stat: {}, news: null, goal: 0, over: false, savedAt: 0, last: null, tab: 'home', yearStart: 0, parole: 60, fol: {}, pop: 0, pol: {r: 0, t: null, c: {}, det: 0}, rk: 0, rkb: 0, bestM: 0};
+  S.flags.nv2 = S.flags.nv3 = S.flags.nv4 = S.flags.nv5 = 1; return S;
 }
 const START_G = {turbo: 'marseille'};
 const cityGang = c => { const a = GKEYS.filter(g => GANGS[g].ci.includes(c) && !S.gangs[g].dead && Object.keys(S.q).some(k => k.startsWith(c + ':') && S.q[k] === g)); return a[0] || GKEYS.find(g => GANGS[g].ci.includes(c) && !S.gangs[g].dead) || pick(liveGangs()); };
@@ -182,7 +182,7 @@ function openOwn(k, c) {
 function ensure(o) {
   if (!o || typeof o !== 'object' || !o.name || o.y == null || !o.q) return null;
   const d = {law: {av: 0, rec: 0, prison: 0, jail: null, trial: null, cav: 0, hit: 0, gel: 0, rip: false, elu: false, brac: 0}, mum: {rel: 72, know: 4, alive: true, last: 0}, edu: {done: {}, cur: null}, inv: {livret: 0, etf: 0, crypto: 0},
-    lux: {}, ppl: {}, flags: {}, seen: {}, ach: {}, log: [], hist: {nw: []}, used: {}, kids: [], arc: {}, sms: [], stat: {}, xp: {best: -1}, eco: {infl: 1, conf: 1, crs: 0, grv: 0}};
+    lux: {}, ppl: {}, flags: {}, seen: {}, ach: {}, log: [], hist: {nw: []}, used: {}, kids: [], arc: {}, sms: [], stat: {}, xp: {best: -1}, eco: {infl: 1, conf: 1, crs: 0, grv: 0}, fol: {}, pop: 0, pol: {r: 0, t: null, c: {}, det: 0}, rk: 0, rkb: 0, bestM: 0};
   for (const k in d) { if (o[k] == null) o[k] = d[k]; else if (typeof d[k] === 'object' && !Array.isArray(d[k])) o[k] = Object.assign({}, d[k], o[k]); }
   for (const k of PKEYS) { if (!o.mk[k]) o.mk[k] = {m: 1, h: [1], sh: null, dem: 1}; if (o.net && !o.net.st[k]) o.net.st[k] = {kg: 0, q: 60, c: 0}; }
   for (const k of GKEYS) { if (!o.gangs[k]) o.gangs[k] = {pow: GANGS[k].pow, rel: 45, war: false, ally: false, dead: false}; const g = o.gangs[k]; if (!g.mem) g.mem = []; for (const x of ['seen', 'pact']) if (g[x] == null) g[x] = 0; for (const x of ['tax', 'w', 'spy']) if (g[x] === undefined) g[x] = null; }
@@ -190,7 +190,7 @@ function ensure(o) {
   if (o.parole == null) o.parole = 60;
   // ce que la grosse mise à jour a ajouté : les anciennes parties le reçoivent en douceur
   if (o.net) {
-    const n = o.net; n.mq = n.mq || {}; n.prod = Object.assign({serre: null, labo: null}, n.prod); n.seg = Object.assign(newSeg(), n.seg); n.hab = n.hab || []; if (n.house === undefined) n.house = null; n.bd = Object.assign(newBd(), n.bd); n.bd.on = Object.assign(newBd().on, n.bd.on);
+    const n = o.net; n.mq = n.mq || {}; n.prod = Object.assign({serre: null, labo: null}, n.prod); n.seg = Object.assign(newSeg(), n.seg); n.hab = n.hab || []; if (n.house === undefined) n.house = null; n.bd = Object.assign(newBd(), n.bd); n.bd.on = Object.assign(newBd().on, n.bd.on); n.gea = n.gea || {}; n.bil = Object.assign({lv: 0, cats: 0, eat: 0, tot: 0}, n.bil); if (n.car === undefined) n.car = null;
     for (const f of n.fours) { f.dec = f.dec || {}; if (f.vois == null) f.vois = 50; f.cons = f.cons || 'n'; if (f.dm === undefined) f.dm = null; }
   }
   if (o.law.jail) jailDef(o.law.jail, o);

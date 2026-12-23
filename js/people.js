@@ -104,6 +104,8 @@ function fx(o) {
   if (o.know) S.mum.know = clamp(S.mum.know + o.know);
   if (o.perf && S.job) { S.job.perf = clamp(S.job.perf + o.perf); c.push('📊 ' + (o.perf > 0 ? '+' : '−') + Math.abs(o.perf)); }
   if (o.rel && S.job) { S.job.rel = clamp(S.job.rel + o.rel); c.push('🤝 ' + (o.rel > 0 ? '+' : '−') + Math.abs(o.rel)); }
+  if (o.pop) { const b = S.pop; S.pop = clamp(S.pop + o.pop); const d = Math.round(S.pop - b); if (d) c.push('💛 ' + (d > 0 ? '+' : '−') + Math.abs(d)); }
+  if (o.tr && S.net && S.net.car) { const C = S.net.car, b = C.tr; C.tr = clamp(C.tr + o.tr); const d = Math.round(C.tr - b); if (d) c.push('🌐 ' + (d > 0 ? '+' : '−') + Math.abs(d)); }
   if (o.N && S.net) { S.net.N = clamp(S.net.N + o.N, 0, 99); c.push('📣 ' + (o.N > 0 ? '+' : '−') + NFK.format(Math.abs(o.N))); }
   if (o.R && S.net) { for (const f of S.net.fours) f.R = clamp(f.R + o.R, 1, 5); c.push('⭐ ' + (o.R > 0 ? '+' : '−') + NF1.format(Math.abs(o.R))); }
   if (o.dem && S.net) { for (const f of S.net.fours) f.boost += o.dem; c.push('🚶 ' + (o.dem > 0 ? '+' : '−') + Math.round(Math.abs(o.dem) * 100) + ' %'); }
