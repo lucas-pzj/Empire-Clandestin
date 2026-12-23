@@ -8,7 +8,7 @@ let VIEW = 'game', WSUB = 'ter', MAPK = 'fr', CSUB = 'stock';
 function actBtn(id, label) {
   const a = A[id]; if (!a) return ''; const can = Q.length ? true : canDo(id), c = a.cost ? a.cost() : 0, used = S.used[id] || 0, ch = [];
   if (c) ch.push(fmt(c)); if (a.tagc) ch.push(a.tagc()); if (used && a.max > 1 && a.max < 10) ch.push(used + '/' + a.max);
-  return `<button class="act" data-a="act" data-id="${id}" ${can === true ? '' : 'disabled'}><span class="t"><b>${esc(ME(label || a.l))}</b><small>${esc(ME(a.d || ''))}</small>${can !== true ? `<small class="why">${esc(can)}</small>` : ''}</span><span class="ch">${ch.map(x => `<span>${esc(x)}</span>`).join('')}</span>${a.menu && !a.tagc ? '<span class="go">›</span>' : ''}</button>`;
+  return `<button class="act" data-a="act" data-id="${id}" ${can === true ? '' : 'disabled'}><span class="t"><b>${esc(ME(label || a.l))}</b><small>${esc(ME(typeof a.d === 'function' ? a.d() : a.d || ''))}</small>${can !== true ? `<small class="why">${esc(can)}</small>` : ''}</span><span class="ch">${ch.map(x => `<span>${esc(x)}</span>`).join('')}</span>${a.menu && !a.tagc ? '<span class="go">›</span>' : ''}</button>`;
 }
 const acts = ids => `<div class="acts">${ids.map(i => actBtn(i)).join('')}</div>`;
 const card = (t, inner, cls) => `<section class="card ${cls || ''}">${t ? `<h3>${t}</h3>` : ''}${inner}</section>`;
@@ -77,12 +77,12 @@ function alertsHtml() {
     for (const h of n.hab) if (h.et < 34) { a.push(['mid', '🧡 ' + first(h) + ' ' + habW(h.et).toLowerCase(), 'h:' + h.id]); break; }
   }
   if (S.dst >= 3 && !S.law.trial && !jail) a.push(['bad', '🗂️ Le dossier : ' + DST[S.dst].n.toLowerCase(), 'loi']);
-  if (S.heat > 62 && !jail) a.push(['bad', '🔥 Ça chauffe : les descentes vont tomber', 'loi']);
+  if (S.heat > 62 && !jail) a.push(['bad', '🔥 Ça chauffe : calme le jeu avant les descentes', 'loi']);
   if (n && !jail) {
     if (n.miss === 'liquide') a.push(['bad', '📦 Pas assez de liquide pour remplir la planque', 'w:came']); else if (n.miss === 'fourn' && !brasOn('arg')) a.push(['mid', '📦 Tes fournisseurs ne suivent plus : trouve plus gros', 'w:came']); else if (n.miss === 'place' && !(brasOn('arg') && STASH[n.stash + 1] && STASH[n.stash + 1].r <= S.grade)) a.push(['mid', '🗝️ Planque trop petite : tu rates des ventes', 'w:came']);
     const un = n.fours.filter(f => !gerOf(f)); if (un.length > 2) a.push(['mid', '🗂️ ' + (un.length - 2) + ' terrain' + (un.length > 3 ? 's' : '') + ' sans gérant, ça fuit', 'team']);
     const cl = n.fours.filter(f => f.closed > 0), pz = n.fours.filter(f => f.pause && !f.closed);
-    if (cl.length > 2) a.push(['mid', '🚨 ' + cl.length + ' terrains fermés par les flics', 'w:ter']); else for (const f of cl) a.push(['mid', '🚨 ' + qName(f) + ' : fermé encore ' + f.closed + ' mois', 'f:' + f.id]);
+    if (S.flags.rid === S.t + 1) a.push(['mid', '🔒 Rideaux baissés : tout rouvre le mois prochain', 'loi']); else if (cl.length > 2) a.push(['mid', '🚨 ' + cl.length + ' terrains fermés par les flics', 'w:ter']); else for (const f of cl) a.push(['mid', '🚨 ' + qName(f) + ' : fermé encore ' + f.closed + ' mois', 'f:' + f.id]);
     if (pz.length > 1) a.push(['mid', '⏸️ ' + pz.length + ' terrains en sommeil : pense à rouvrir', 'w:ter']); else for (const f of pz) a.push(['mid', '⏸️ ' + qName(f) + ' : en sommeil', 'f:' + f.id]);
     if (S.sale > inf(60000 * Math.pow(3, S.grade)) && !Object.keys(n.fronts).length) a.push(['mid', '🧼 Beaucoup de liquide, aucune façade', 'w:lav']);
   }
@@ -237,12 +237,22 @@ function tabMap() {
 }
 
 // ---------- Keufs ----------
+// où vont les jauges le mois prochain, et pourquoi
+function lawWhy() {
+  const t = S.t + 1, H = heatParts(t), h2 = heatNext(S.heat, t), D = dosParts(h2, t), d2 = dosNext(S.dos, h2, t), seen = dosSeen(), nb1 = v => String(v >= 9.95 ? Math.round(v) : Math.round(v * 10) / 10).replace('.', ',');
+  const mv = (a, b) => { const x = Math.round(b) - Math.round(a); return x > 0 ? `<b class="bad">+${x}</b>` : x < 0 ? `<b class="good">−${-x}</b>` : '<b>stable</b>'; }, li = (l, s, c) => l.filter(x => x[2] >= 0.05).map(x => row(x[0] + ' ' + esc(x[1]), s + nb1(x[2]), c)).join('');
+  const dw = d2 > S.dos + 0.4 ? '<b class="bad">il grossit</b>' : d2 < S.dos - 0.4 ? '<b class="good">il maigrit</b>' : '<b>stable</b>', bd = brasOn('law') ? bras() : null;
+  return `<div class="trd"><span>Le mois prochain</span><span>🔥 ${mv(S.heat, h2)}</span><span>🗂️ ${seen ? mv(S.dos, d2) : dw}</span></div>` + (bd ? `<p class="mut sm">${esc(first(bd))} s’en occupe dès que ça dépasse ${bdLim()}.</p>` : '') +
+    `<details class="det"><summary>Pourquoi ça bouge ?</summary><h4>🔥 La chaleur</h4><div class="plan">${li(H.up, '+', 'bad')}${row('🌬️ Elle retombe seule', '−' + nb1(Math.min(S.heat, S.heat * H.r + H.f)), 'good')}</div><h4>🗂️ Le dossier</h4><div class="plan">${li(D.up, '+', 'bad')}${li(D.dn, '−', 'good')}</div><p class="mut sm">Des guetteurs, un ami au commissariat, du matériel et la consigne « Discret » : tout monte moins vite.</p></details>`;
+}
 function tabLoi() {
   const L = S.law, D = DST[S.dst]; let h = '';
   if (L.trial) h += card('⚖️ Procès dans ' + L.trial.m + ' mois', `${gaugeRow('📁 L’accusation', L.trial.str, true)}${gaugeRow('⚖️ Ta défense', clamp(defP()))}<p class="mut sm">Chances de relaxe aujourd’hui : <b>${Math.round(relaxP() * 100)} %</b>.</p>` + acts(['defense', 'expert', 'temoin', 'avocat']));
   if (L.hit > 0) h += card('🎯 Contrat sur ta tête', `<p>Encore ${L.hit} mois à regarder derrière toi. Tes gros bras te protègent : force <b>${force()}</b>.</p>`);
   if (L.cav > 0) h += card('🏃 En cavale', `<p>Encore <b>${L.cav} mois</b> à tenir. Pas de coup de fil à la famille.</p>`);
-  h += card('L’enquête', `<div class="narr">${face(VASS, 64)}<p><b>Commandante Vasseur</b><br>${esc(D.d)}</p></div>${gaugeRow('🔥 Chaleur', S.heat, true)}${L.rip || S.grade >= 3 ? gaugeRow('🗂️ Dossier', S.dos, true) : `<p class="sm">🗂️ Dossier : <b>${esc(D.n)}</b></p>`}<p class="mut sm">La chaleur fait tomber les descentes. Le dossier, lui, finit au tribunal.${S.net && !L.rip ? ' Un ami au commissariat te montrerait son épaisseur exacte.' : ''}</p>` + acts(['profil', 'menage']));
+  h += card('L’enquête', `<div class="narr">${face(VASS, 64)}<p><b>Commandante Vasseur</b><br>${esc(D.d)}</p></div>${gaugeRow('🔥 Chaleur', S.heat, true)}${L.rip || S.grade >= 3 ? gaugeRow('🗂️ Dossier', S.dos, true) : `<p class="sm">🗂️ Dossier : <b>${esc(D.n)}</b></p>`}<p class="mut sm">La chaleur fait tomber les descentes. Le dossier, lui, finit au tribunal.${S.net && !L.rip ? ' Un ami au commissariat te montrerait son épaisseur exacte.' : ''}</p>` + (L.prison > 0 ? '' : lawWhy()));
+  h += card('Calmer le jeu', acts(S.net ? ['profil', 'menage', 'fete'] : ['profil', 'menage']) + (S.net && S.net.crew.length ? `<button class="alert bdm" data-a="${brasHere() ? 'go' : 'bras'}" data-go="bras">${brasHere() ? '🤝 ' + esc(first(bras())) + (S.net.bd.on.law ? ' s’en occupe au-dessus de ' + bdLim() + '. Changer' : ' peut s’en occuper : à activer') : bras() ? '🤝 ' + esc(first(bras())) + ' n’est pas là. Choisir quelqu’un d’autre' : '🤝 Un bras droit peut s’en occuper à ta place'}<span>›</span></button>` : ''));
+  if (S.net) h += card('Les gros moyens', acts(['rideau', 'lacher', 'vice']));
   h += card('Tes appuis', acts(['avocat', 'ripou', 'elu']) + `<p class="mut sm">Avocat : <b>${esc(law().n)}</b>${L.rip ? ' · 📱 le cousin veille' : ''}${L.elu ? ' · 🏛️ la mairie aussi' : ''}${L.rec ? ' · ' + L.rec + ' condamnation' + (L.rec > 1 ? 's' : '') + ' au casier' : ' · casier vierge'}${L.brac > 0 ? ' · bracelet encore ' + L.brac + ' mois' : ''}</p>`);
   if (S.net || S.job) h += card('🌅 Arrêter', '<p class="mut">On peut toujours arrêter. Plus tu montes, plus la porte est lourde.</p>' + acts(['ranger']));
   return h;
@@ -289,7 +299,7 @@ const GUIDE = [
   ['🗣️', 'Les chefs', 'Chacun a son caractère. En face à face, trois tours pour convaincre. En guerre, une manche par mois : tenir bat frapper, frapper bat ruser, ruser bat tenir.'],
   ['🐍', 'La loyauté', 'Paye à l’heure, parle à tes gars, garde leur moral : ils ne te lâcheront pas. Un infiltré mal traité peut changer de camp.'],
   ['🍜', 'En prison', 'Quatre clans, un marché en paquets de nouilles, quelqu’un qui tient la maison, et trois plans pour la belle.'],
-  ['🔥', 'Chaleur et dossier', 'La chaleur amène les descentes, elle retombe vite. Le dossier monte lentement et finit au tribunal.'],
+  ['🔥', 'Chaleur et dossier', 'La chaleur amène les descentes, le dossier finit au tribunal. L’onglet Keufs montre ce qui les fait monter et comment les calmer. Ton bras droit peut les garder sous une limite.'],
   ['👥', 'Les gens', 'Un ❗ veut dire qu’on a un truc important à te dire. La loyauté se gagne en parlant, pas seulement en payant.'],
   ['🌅', 'Les sorties', 'Payer, passer la main, tout balancer ou disparaître. Tu peux te ranger, trouver un travail et tenir.'],
   ['🧬', 'Après toi', 'Un enfant ou ton bras droit peut continuer l’histoire.']];
@@ -306,7 +316,8 @@ const newsModal = () => ({e: '🆕', cat: 'net', title: 'Du nouveau partout', te
 // la mise à jour du bras droit et des conquêtes
 const news3 = () => ({e: '🤝', cat: 'net', title: 'Moins de paperasse, plus de quartiers', text: `<div class="nvl">${[['🤝', 'Un bras droit', 'Il règle les demandes, nomme les gérants, agrandit, décore et blanchit. Onglet Équipe.'], ['🏗️', 'L’expansion toute seule', 'Tu fixes son budget et la zone, il ouvre des terrains.'], ['🏰', 'L’assaut final', 'Gagne une guerre, puis prends tous leurs quartiers en une nuit.'], ['🏴', 'Tout d’un coup', 'Onglet Carte : une ville entière, un gang entier, ou tous les quartiers libres.'], ['🌙', 'La grande nuit', 'Pour les barons : tous les gangs du pays, la même nuit.']].map(x => `<div class="pp-row"><span class="fc">${x[0]}</span><span><b>${x[1]}</b><small>${x[2]}</small></span></div>`).join('')}</div>`, choices: S && S.net && S.net.crew.some(p => !(p.off > 0) && !p.spy) && !bras() ? [{l: '🤝 Nommer mon bras droit', f: () => { S.flags.nv3 = 1; return brasPick(); }}, {l: 'Plus tard', f: () => { S.flags.nv3 = 1; return null; }}] : [{l: 'On y va', f: () => { S.flags.nv3 = 1; return null; }}]});
 // ce qui a changé depuis la dernière fois que cette partie a été ouverte
-const newsQ = o => { if (!o.flags.nv2) pushModal(newsModal()); if (!o.flags.nv3) pushModal(news3()); };
+const news4 = () => ({e: '🚔', cat: 'loi', title: 'Les keufs lâchent un peu l’affaire', text: `<div class="nvl">${[['🔥', 'Ça monte moins vite', 'Environ deux fois moins vite, et une descente alourdit moins le dossier.'], ['🕶️', 'Des gestes plus forts', 'Plus c’est haut, plus le profil bas, le ménage et la fête en enlèvent.'], ['🤝', 'Ton bras droit s’en occupe', 'Il garde la chaleur et le dossier sous ta limite. Onglet Équipe.'], ['🔒', 'Trois gros moyens', 'Baisser les rideaux, lâcher un terrain, chercher le vice de procédure. Onglet Keufs.']].map(x => `<div class="pp-row"><span class="fc">${x[0]}</span><span><b>${x[1]}</b><small>${x[2]}</small></span></div>`).join('')}</div>`, choices: [{l: 'On y va', f: () => { S.flags.nv4 = 1; return null; }}]});
+const newsQ = o => { if (!o.flags.nv2) pushModal(newsModal()); if (!o.flags.nv3) pushModal(news3()); if (!o.flags.nv4) pushModal(news4()); };
 const aideHtml = () => `<p class="aide">Empire Clandestin est une fiction : gangs, quartiers et personnages sont inventés. Dans la vraie vie, ça finit en cellule ou au cimetière. Pour toi ou pour un proche : <b>Drogues info service, 0 800 23 13 13</b>, tous les jours de 8 h à 2 h, anonyme et gratuit.</p>`;
 function slotsHtml() {
   let h = '<div class="slots">';
@@ -395,7 +406,7 @@ const H = {
   // terrains : consigne, déco, demandes des voisins
   cons: d => { const f = fourById(d.k); if (!f || S.law.prison > 0) { toast('Impossible depuis ta cellule'); return; } f.cons = d.v; save(); render(); }, deco: d => { const f = fourById(d.id); if (f) open1(decoModal(f, d.k)); }, dem: d => { const f = fourById(d.id); if (f) open1(demModal(f)); }, vois: d => { const f = fourById(d.id); if (f) toast(voisP(f).n + ' : ' + voisSay(f)); },
   // le bras droit
-  bras: () => open1(brasPick()), bdt: d => { const B = S.net.bd; B.on[d.k] = B.on[d.k] ? 0 : 1; if (d.k === 'ter' && !B.on.ter && B.disc) { for (const f of S.net.fours) if (f.cb) { f.cons = f.cb; delete f.cb; } B.disc = 0; } sfx('tap'); save(); render(); }, bdn: d => { S.net.bd[d.k] = d.k === 'bud' ? +d.v : d.v; save(); render(); },
+  bras: () => open1(brasPick()), bdt: d => { const B = S.net.bd; B.on[d.k] = B.on[d.k] ? 0 : 1; if (d.k === 'ter' && !B.on.ter && B.disc) { for (const f of S.net.fours) if (f.cb) { f.cons = f.cb; delete f.cb; } B.disc = 0; } sfx('tap'); save(); render(); }, bdn: d => { S.net.bd[d.k] = d.k === 'z' ? d.v : +d.v; save(); render(); },
   gerop: () => { GEROP = !GEROP; render(); }, gerall: () => { const l = S.net.fours.filter(f => !gerOf(f)); for (const f of l) bdGer(f); if (l.length) { logm('🗂️ ' + l.length + ' gérants nommés d’un coup.'); done1(l.length + ' trousseaux de clés, ' + l.length + ' poignées de main. Tu as mal au bras.'); } },
   // la came
   csub: d => { CSUB = d.k; render(); }, tip: d => { const t = TIPS[+d.i]; if (!t) return; if (t.m) return open1(t.m()); done1(t.f()); },
@@ -413,7 +424,7 @@ const H = {
     const X = {guetteur: ['Ta chaise', 'Un gilet, une chaise pliante et une seule consigne : si tu vois un flic, tu cries « ARAH ». Fais tes heures, gagne la confiance du boss, garde les yeux ouverts.'], solo: ['Ton banc', 'Le premier client arrive dans dix minutes. Ravitaillement automatique, prix corrects : tu n’as plus qu’à tenir. Vends la nuit, mets de côté, ouvre un deuxième terrain.'], heritier: ['Sa chaise', 'Tout le monde t’appelle « le fils de » ou « la fille de ». Tu as trois terrains, 160 000 € de dette, une guerre, et un oncle qui sourit trop.'], prison: ['La sortie', 'Tu as enterré quelque chose avant de tomber. Et quelqu’un t’avait balancé. Six mois de bracelet : trouve un vrai travail en attendant, ou attends ton heure.']}[NG.start];
     pushModal({e: STARTS.find(s => s[0] === NG.start)[1], cat: 'net', title: X[0], text: `<div class="uscene">${homeScene()[0]}</div><p>${X[1]}</p>`, choices: [{l: 'C’est parti'}]}); render(); toTop();
   },
-  slot: d => { const n = +d.n, o = readSlot(n); if (!o) return; if (!o.flags.nv2 || !o.flags.nv3) setTimeout(() => { if (S === o && !Q.length && !S.over) { newsQ(o); showModal(); } }, 30); if (S && !S.over && VIEW === 'game') save(); SLOT = n; S = o; Q = []; VIEW = 'game'; try { localStorage.setItem(SLOTKEY, String(n)); } catch (e) {} render(); toTop(); },
+  slot: d => { const n = +d.n, o = readSlot(n); if (!o) return; if (!o.flags.nv2 || !o.flags.nv3 || !o.flags.nv4) setTimeout(() => { if (S === o && !Q.length && !S.over) { newsQ(o); showModal(); } }, 30); if (S && !S.over && VIEW === 'game') save(); SLOT = n; S = o; Q = []; VIEW = 'game'; try { localStorage.setItem(SLOTKEY, String(n)); } catch (e) {} render(); toTop(); },
   slotnew: d => { NG.slot = +d.n; VIEW = 'start'; render(); toTop(); }, slotdel: d => { const n = +d.n; open1({e: '🗑️', cat: 'sys', title: 'Supprimer l’emplacement ' + n + ' ?', text: '<p>La partie sera effacée pour de bon.</p>', choices: [{l: 'Oui, supprimer', f: () => { wipeSlot(n); return 'Emplacement ' + n + ' vidé.'; }}, {l: 'Annuler'}]}); },
   newgame: () => { if (S && !S.over) save(); NG.slot = S && S.over ? SLOT : nextFreeSlot(); VIEW = 'start'; Q = []; render(); toTop(); },
   export: () => { const code = exportCode(); open1({e: '📋', cat: 'sys', title: 'Code de sauvegarde', text: `<p class="mut">Garde ce code quelque part, puis colle-le plus tard avec « Coller un code ».</p><textarea class="code" readonly rows="5" id="codeout">${esc(code)}</textarea><button class="next" data-a="copy" style="margin-top:10px">Copier</button>`, choices: [F0]}); },

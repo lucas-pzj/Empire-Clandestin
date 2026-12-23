@@ -35,7 +35,7 @@ function stepFour(f, r, R) {
     if (chance(0.35)) { const s = clamp(Math.round(f.R + rnd(-1.1, 0.9)), 1, 5); f.rv = f.rv || []; f.rv.unshift({s, x: pick(AVIS[s])}); if (f.rv.length > 3) f.rv.pop(); }
   }
   f.boost = Math.abs(f.boost) < 0.02 ? 0 : f.boost * 0.55;
-  if (f.closed > 0) { f.closed--; if (!f.closed) note('🔓 ' + qName(f) + (plQ(qName(f)) ? ' rouvrent.' : ' rouvre.')); }
+  if (f.closed > 0) { f.closed--; if (!f.closed && S.flags.rid !== S.t) note('🔓 ' + qName(f) + (plQ(qName(f)) ? ' rouvrent.' : ' rouvre.')); }
   f.last = {cl: Math.round(r.cl), D: Math.round(r.D), ca: Math.round(r.ca), cogs: Math.round(r.cogs), wages: Math.round(r.wages), fx: Math.round(r.fx), skim: Math.round(r.skim), prof: Math.round(r.prof), load: +r.load.toFixed(2), need: r.need};
   f.hist.push(f.last.prof); if (f.hist.length > 12) f.hist.shift();
   for (const k of ['ca', 'cogs', 'wages', 'fx', 'skim']) R[k] += r[k]; R.cl += r.cl;

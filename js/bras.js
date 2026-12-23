@@ -2,18 +2,20 @@
 // ===================== LE BRAS DROIT : il règle les demandes et fait tourner la maison =====================
 // Il garde son poste dans l'équipe. Plus il a d'étoiles, plus il en fait chaque mois. Il ne dépense jamais plus que le budget choisi.
 const BDT = {
+  law: {n: 'Les keufs', e: '🚔', d: 'Fait redescendre la chaleur et le dossier dès que ça dépasse ta limite'},
   dem: {n: 'Les demandes', e: '💬', d: 'L’équipe, les guetteurs, les voisins : tout passe par lui'},
   ter: {n: 'Les terrains', e: '📍', d: 'Nomme les gérants, agrandit, décore, calme les voisins'},
   exp: {n: 'L’expansion', e: '🏗️', d: 'Ouvre de nouveaux terrains, gérant compris'},
   arg: {n: 'L’argent et la came', e: '🧼', d: 'Blanchit, achète façades et matériel, soigne les fournisseurs'}
 };
-const BDK = Object.keys(BDT);
+const BDK = ['dem', 'ter', 'exp', 'arg', 'law'], BDL = [30, 45, 60];
 const BDB = [[0.15, 'Prudent'], [0.35, 'Normal'], [0.65, 'À fond']];
 const BDZ = {ici: 'Mes villes', fr: 'La France', wo: 'Le monde'};
-const newBd = () => ({id: null, on: {dem: 1, ter: 1, exp: 0, arg: 1}, bud: 1, z: 'ici', rep: null, tot: {d: 0, o: 0}, t: 0, disc: 0});
+const newBd = () => ({id: null, on: {dem: 1, ter: 1, exp: 0, arg: 1, law: 1}, bud: 1, z: 'ici', lim: 1, rep: null, tot: {d: 0, o: 0}, t: 0, disc: 0});
 const bras = () => S && S.net && S.net.bd && S.net.bd.id ? S.net.crew.find(p => p.id === S.net.bd.id) || null : null;
 const brasHere = () => { const p = bras(); return p && !(p.off > 0) ? p : null; };
 const brasOn = k => { const p = brasHere(); return !!(p && S.net.bd.on[k]); };
+const bdLim = () => BDL[S.net.bd.lim] || 45;
 const isBras = p => !!(p && S.net && S.net.bd && S.net.bd.id === p.id);
 // son supplément, en plus de sa paye : jamais plus de 5 % de la recette
 const bdPay = () => { const L = S.net && S.net.last; return Math.round(Math.min(inf(800) * [1, 1.5, 2.5, 5, 9, 16, 28][S.grade], Math.max(inf(120), L ? L.ca * 0.05 : 0))); };
@@ -43,6 +45,8 @@ function brasSet(p) {
 let BR = null;   // {left: budget restant, r: rapport, p: bras droit}
 const bdSee = (e, x, c, w) => { BR.r.l.push({e, x, c: c || 0, w: w || 0}); };
 const bdBuy = c => { c = Math.round(c); if (c > BR.left || !canPay(c)) return false; pay(c); BR.left -= c; BR.r.c += c; return true; };
+// les keufs n'attendent pas : si le liquide est parti au lavage, on tape dans le propre, avec la même limite
+const bdBuyL = c => { if (bdBuy(c)) return true; c = Math.round(c); if (S.law.gel > 0 || c > S.cash * BDB[S.net.bd.bud][0]) return false; S.cash -= c; BR.r.c += c; return true; };
 const bdBill = () => { const L = S.net.last; return L ? L.cogs + L.wages + L.fx + L.crew + L.bribe + (L.atel || 0) : inf(1500); };
 const bdFree = () => Math.max(0, S.sale - bdBill() * 0.75 - inf(500));   // on garde toujours de quoi payer le mois
 const BDQ = ['{p} voulait une chaise avec des accoudoirs. [Il/Elle] l’a.', '{p} a perdu les clés du local. Deux fois. C’est réglé.', '{p} voulait son mardi. [Il/Elle] a eu son mercredi.', '{p} s’est [fâché/fâchée] avec le chat du hall. Médiation réussie.', '{p} demandait qui avait mangé son sandwich. Enquête classée.', '{p} trouvait son talkie « trop vert ». Il est noir, maintenant.', '{p} cherchait un cadeau pour sa mère. Ce sera une bougie.', '{p} avait froid aux pieds. Chaussettes fournies.', '{p} voulait changer de banc. On a changé le banc.', '{p} avait une idée. [Il/Elle] l’a expliquée pendant une heure.', '{p} voulait juste qu’on l’écoute. C’est fait.', '{p} trouvait la file « trop longue ». C’est le but, {p}.'];
@@ -50,7 +54,7 @@ function brasRun(first1) {
   const n = S.net, p = brasHere(); if (!p) return 0; const B = n.bd;
   // le jour où tu le nommes, il vide la pile des demandes et place des gérants, sans toucher au budget
   BR = {left: bdFree() * (first1 ? 0.05 : BDB[B.bud][0]), p, r: {t: S.t, l: [], c: 0, d: 0}}; B.rep = BR.r;
-  if (B.on.dem) bdDem(first1); if (B.on.arg && !first1) bdArg(); if (B.on.ter) bdTer(first1); if (B.on.exp && !first1) bdExp();
+  if (B.on.dem) bdDem(first1); if (B.on.law) bdLaw(); if (B.on.arg && !first1) bdArg(); if (B.on.ter) bdTer(first1); if (B.on.exp && !first1) bdExp();
   B.rep.l.sort((a, b) => b.w - a.w); return BR.r.d;
 }
 function brasMonth() {
@@ -70,6 +74,17 @@ function bdDem(all) {
   for (const x of sad) { const z = Math.max(inf(200), crewPay(x) * 0.4); if (!bdBuy(z)) break; c += z; x.loy = clamp(x.loy + 6 + p.sk); x.mood = clamp(x.mood + 14); x.lt = S.t; m++; }
   if (m) bdSee('🫱', m > 1 ? 'Le moral remonte : ' + first(sad[0]) + ' et ' + (m - 1) + ' autre' + (m > 2 ? 's' : '') : 'Le moral ' + de(first(sad[0])) + ' remonte', c, 1);
 }
+// les keufs : le plus urgent d'abord, avec plus ou moins de talent selon ses étoiles
+function bdLaw() {
+  const n = S.net, p = BR.p, lim = bdLim(), k = 0.6 + p.sk * 0.08; if (S.law.prison > 0) return; let m = p.sk >= 3 ? 3 : 2;
+  const hot = () => { if (!m || S.heat <= lim) return; m--; const a = profDrop() * k; for (const f of n.fours) f.boost -= 0.04; S.heat = clamp(S.heat - a); bdSee('🕶️', 'Profil bas partout : chaleur −' + Math.round(a), 0, 5); };
+  const dos = () => { const z = A.menage.cost(); if (!m || S.dos <= lim) return; if (!bdBuyL(z)) { bdSee('🧽', 'Pas assez d’argent pour le grand ménage', 0, 6); return; } m--; const a = menDrop() * k; S.dos = clamp(S.dos - a); bdSee('🧽', 'Grand ménage : ' + (dosSeen() ? 'dossier −' + Math.round(a) : 'le dossier maigrit'), z, 5); };
+  if (S.heat >= S.dos) { hot(); dos(); } else { dos(); hot(); }
+  // ça dépasse encore : on sort la sono, ou l'avocat
+  if (m && S.heat > lim + 4) { const z = A.fete.cost(); if (bdBuyL(z)) { m--; const a = feteDrop() * k; S.heat = clamp(S.heat - a); for (const f of n.fours) f.vois = clamp(voisV(f) + 2); bdSee('🎪', 'Fête de quartier : chaleur −' + Math.round(a), z, 5); } }
+  if (m && S.dos > lim + 4 && S.law.av && !S.law.trial && waitM('vice', 3) === true) { const z = A.vice.cost(); if (bdBuyL(z)) { S.flags.vice = S.t; const w = chance(viceP()), a = w ? viceDos() : 4; S.dos = clamp(S.dos - a); bdSee('⚖️', w ? law().n + ' a trouvé la faille' : law().n + ' n’a rien trouvé, cette fois', z, 6); } }
+  S.dst = DST.reduce((a, x, i) => S.dos >= x.v ? i : a, 0);
+}
 // donne un gérant à un terrain : quelqu'un de libre, sinon une nouvelle tête
 function bdGer(f, o) {
   const n = S.net; let g = n.crew.find(x => x.role === 'ger' && !(x.off > 0) && x !== bras() && !n.fours.some(y => y.ger === x.id));
@@ -85,8 +100,8 @@ function bdTer(all) {
   // ce qui dort depuis un moment rouvre quand c'est calme
   let z1 = 0; for (const f of n.fours) { f.pz = f.pause ? (f.pz || 0) + 1 : 0; if (f.pz > 1 && S.heat < 45 && S.dst < 4) { f.pause = false; f.pz = 0; z1++; } } if (z1) bdSee('▶️', z1 > 1 ? z1 + ' terrains rouverts : c’est calme' : 'Un terrain rouvert : c’est calme', 0, 5);
   // la consigne suit la chaleur ; ton propre choix revient dès que ça se calme
-  const hot = S.heat > 68 || S.dst >= 4; if (hot) { let k = 0; for (const f of n.fours) if (f.cons !== 'd') { f.cb = f.cons || 'n'; f.cons = 'd'; k++; } if (k) { n.bd.disc = 1; bdSee('🤫', 'Ça chauffe : tout le monde passe en discret', 0, 4); } }
-  else if (n.bd.disc && S.heat < 46) { for (const f of n.fours) if (f.cb) { f.cons = f.cb; delete f.cb; } n.bd.disc = 0; bdSee('🙂', 'Ça s’est calmé : retour à la normale', 0, 2); }
+  const lw = n.bd.on.law ? bdLim() : 0, hot = S.heat > (lw ? lw + 15 : 68) || S.dst >= 4; if (hot) { let k = 0; for (const f of n.fours) if (f.cons !== 'd') { f.cb = f.cons || 'n'; f.cons = 'd'; k++; } if (k) { n.bd.disc = 1; bdSee('🤫', 'Ça chauffe : tout le monde passe en discret', 0, 4); } }
+  else if (n.bd.disc && S.heat < (lw ? Math.max(24, lw - 6) : 46)) { for (const f of n.fours) if (f.cb) { f.cons = f.cb; delete f.cb; } n.bd.disc = 0; bdSee('🙂', 'Ça s’est calmé : retour à la normale', 0, 2); }
   // les voisins
   let k = 0, c = 0; for (const f of n.fours.filter(f => !f.pause && voisV(f) < 46).sort((a, b) => voisV(a) - voisV(b)).slice(0, 1 + p.sk)) { const z = soinCost(f); if (!bdBuy(z)) break; f.vois = clamp(voisV(f) + 14); f.boost += 0.05; S.heat = clamp(S.heat - 1.5); k++; c += z; } if (k) bdSee('🏘️', k > 1 ? 'Voisins calmés dans ' + k + ' quartiers' : 'Voisins calmés', c, 1);
   // les travaux : seulement ce qui se rembourse vite
@@ -178,6 +193,7 @@ function brasHtml() {
     (due ? `<button class="alert mid" data-a="go" data-go="s:${p.id}">💬 ${f ? 'Elle' : 'Il'} a un truc à te raconter, quand tu veux<span>›</span></button>` : '') +
     `<h4>${f ? 'Elle' : 'Il'} s’occupe de quoi ?</h4>` + BDK.map(k => `<div class="bdr"><i>${BDT[k].e}</i><span><b>${BDT[k].n}</b><small>${BDT[k].d.replace('par lui', f ? 'par elle' : 'par lui')}</small></span><button class="sw ${B.on[k] ? 'on' : ''}" data-a="bdt" data-k="${k}" aria-pressed="${!!B.on[k]}" aria-label="${esc(BDT[k].n)}"><i></i></button></div>`).join('') +
     (B.on.exp ? `<h4>${f ? 'Elle' : 'Il'} ouvre où ?</h4>${seg('bdn', 'z', Object.keys(BDZ).map(k => [k, BDZ[k]]), B.z)}${B.z === 'wo' && S.grade < 3 ? '<p class="mut sm">L’étranger s’ouvre quand tu seras caïd.</p>' : ''}` : '') +
-    `<h4>Son budget</h4>${seg('bdn', 'bud', BDB.map((x, i) => [i, x[1]]), B.bud)}<p class="mut sm">Jamais plus de ${Math.round(BDB[B.bud][0] * 100)} % de ton liquide disponible par mois. Là, ça fait <b>${fmt(free)}</b>. De quoi payer l’équipe est toujours mis de côté.</p>` +
+    (B.on.law ? `<h4>Les keufs, sous quelle limite ?</h4>${seg('bdn', 'lim', BDL.map((x, i) => [i, x]), B.lim)}<p class="mut sm">Au-dessus, ${f ? 'elle' : 'il'} fait profil bas et le ménage. Les ventes ralentissent un peu à chaque fois.</p>` : '') +
+    `<h4>Son budget</h4>${seg('bdn', 'bud', BDB.map((x, i) => [i, x[1]]), B.bud)}<p class="mut sm">Jamais plus de ${Math.round(BDB[B.bud][0] * 100)} % de ton liquide disponible par mois. Là, ça fait <b>${fmt(free)}</b>. De quoi payer l’équipe est toujours mis de côté. Si le liquide manque, les façades et les keufs se paient en propre, avec la même limite.</p>` +
     (R && R.t === S.t && R.l.length ? `<h4>Ce mois-ci${R.c > 0 ? ' · ' + fmt(R.c) : ''}</h4>${R.l.map(bdLine).join('')}` : '') + (B.tot.d + B.tot.o ? `<p class="mut sm">Depuis le début : ${nb(B.tot.d)} demande${B.tot.d > 1 ? 's' : ''} réglée${B.tot.d > 1 ? 's' : ''}${B.tot.o ? ', ' + nb(B.tot.o) + ' ouverture' + (B.tot.o > 1 ? 's' : '') : ''}.</p>` : ''), 'bras');
 }

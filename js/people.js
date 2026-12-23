@@ -2,7 +2,7 @@
 // ===================== LES GENS : persos, visages, équipe proche, histoires, téléphone =====================
 function mkPerson(role, o) {
   const g = (o && o.g) || (chance(0.62) ? 'h' : 'f');
-  const used = S ? Object.values(S.ppl).map(p => first(p)) : [];
+  const used = S ? Object.values(S.ppl).concat(S.net && S.net.crew || []).map(p => first(p)) : [];   // pas trois Gaël dans la même équipe
   let pn = ''; for (let i = 0; i < 9; i++) { pn = pick(g === 'h' ? PRENOMS_H : PRENOMS_F); if (!used.includes(pn)) break; }
   const p = {id: uid(), g, n: pn + ' ' + pick(NOMS), e: g === 'h' ? pick(FACES_H) : pick(FACES_F), role, rel: 50, age: ri(18, 34), mood: ri(52, 74), trait: pick(TRAITS).k, t: S ? S.t : 0};
   Object.assign(p, o || {}); if (p.sur2) { p.sn = p.sur2; delete p.sur2; }

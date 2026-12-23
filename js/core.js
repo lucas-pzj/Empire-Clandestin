@@ -125,7 +125,7 @@ function baseState(o) {
     ppl: {}, partner: null, married: false, kids: [], wantKid: false, home: 'mere', homeOwned: false, car: 'pied', lux: {}, inv: {livret: 0, etf: 0, crypto: 0}, edu: {done: {}, cur: null},
     gangs, q, mk, sup, law: {av: 0, rec: 0, prison: 0, jail: null, trial: null, cav: 0, hit: 0, gel: 0, rip: false, elu: false, brac: 0}, debt: null,
     eco: {infl: 1, conf: 1, crs: 0, grv: 0}, used: {}, seen: {}, flags: {}, arc: {}, ach: {}, log: [], hist: {nw: []}, sms: [], stat: {}, news: null, goal: 0, over: false, savedAt: 0, last: null, tab: 'home', yearStart: 0, parole: 60};
-  S.flags.nv2 = S.flags.nv3 = 1; return S;
+  S.flags.nv2 = S.flags.nv3 = S.flags.nv4 = 1; return S;
 }
 const START_G = {turbo: 'marseille'};
 const cityGang = c => { const a = GKEYS.filter(g => GANGS[g].ci.includes(c) && !S.gangs[g].dead && Object.keys(S.q).some(k => k.startsWith(c + ':') && S.q[k] === g)); return a[0] || GKEYS.find(g => GANGS[g].ci.includes(c) && !S.gangs[g].dead) || pick(liveGangs()); };

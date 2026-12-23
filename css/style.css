@@ -171,3 +171,4 @@ body.lock #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}html.
 .wl{margin:8px 0 2px;display:grid;gap:5px}.wl p{margin:0;font-size:15px;line-height:1.4}.bige{font-size:44px;line-height:1.1;text-align:center;display:block}
 .team+.acts,.acts+.team,.acts+.det,.team+.det{margin-top:9px}
 .ucard .ring{background:none}.ucard .ring svg{display:block}
+.trd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin:10px 0 4px;padding:9px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:15.5px}.trd span:first-child{flex:1 1 auto;color:var(--mut)}.trd b{font-weight:700}

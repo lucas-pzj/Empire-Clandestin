@@ -8,11 +8,50 @@ const eluCost = () => inf(4000 + 3000 * S.grade) + Math.round((S.net && S.net.la
 const expo = () => sum(fours(f => !f.closed && !f.pause), f => KINDS[f.k].x * Math.max(0.3, 1 + terMul(f).ht) * (0.8 + 0.2 * sum(PKEYS, k => S.net.menu[k] ? PRODS[k].h * (KINDS[f.k].mix[k] || 0) : 0)));
 const polAvg = () => { const a = fours(); return a.length ? avg(a.map(f => CITIES[f.city].pol)) : 1; };
 
-act('profil', {l: 'Faire profil bas', d: 'La chaleur retombe, les affaires ralentissent un peu', jail: true, f: () => { if (S.net) for (const f of S.net.fours) f.boost -= 0.06; return ok(pick(['Tu rases les murs. Les murs te saluent.', 'Une semaine sans survêtement. Personne ne t’a reconnu.', 'Tu as même acheté une baguette. En payant.']), {heat: -14}); }});
-act('menage', {l: 'Faire le ménage', d: 'Numéros changés, téléphones à l’eau : le dossier baisse', max: 1, cost: () => inf(300 + S.grade * 1500), ok: () => S.dos > 2 ? true : 'Rien à nettoyer', f: () => ok(pick(['Trois téléphones au fond du canal. Un pêcheur en remonte un.', 'Tu changes de numéro. Ta mère est vexée de l’apprendre par la voisine.', 'Tout est propre. Même derrière le frigo.']), {dos: -7, heat: -3, stress: 2})});
+// ---------- Ce qui fait monter, ce qui fait redescendre : la même formule pour le mois et pour l'écran ----------
+// un gros réseau chauffe plus qu'un petit, mais pas en proportion : cent terrains ne font pas cent fois plus de bruit
+const warN = () => liveGangs().filter(k => S.gangs[k].war).length;
+function heatParts(t) {
+  const n = S.net, L = S.law, E = n && S.flags.rid !== t ? expo() : 0, w = warN(), k = n ? (1 - 0.055 * pow('guet')) * (L.rip ? 0.8 : 1) : 1, up = [], add = (e, x, v) => { if (v > 0) up.push([e, x, v * k]); };
+  if (n) add('📍', fours().length > 1 ? 'Tes ' + fours().length + ' terrains' : 'Ton terrain', E ? 2.9 * Math.pow(E, 0.42) * polAvg() : 0); else if (S.job) add('🧢', 'Ton taf', 1.5 + S.job.rank * 0.5);
+  add('⚔️', w > 1 ? 'Tes ' + w + ' guerres' : 'La guerre', 1.6 * Math.pow(w, 0.7)); add('🕶️', 'Ton train de vie', flashy() * 0.35); add('🚔', 'Les renforts de CRS', S.eco.crs > 0 ? 3 : 0); add('✂️', 'Le produit trop coupé', n && n.coupe === 2 ? 1.5 : 0);
+  return {up, g: sum(up, x => x[2]), r: n && n.upg.studio ? 0.19 : 0.135, f: 0.5 + (S.eco.grv > 0 ? 6 : 0)};
+}
+const heatNext = (h, t) => { const P = heatParts(t); return clamp(h + P.g - h * P.r - P.f); };
+function dosParts(h, t) {
+  const n = S.net, L = S.law, E = n && S.flags.rid !== t ? expo() : 0, w = warN(), i = n ? Object.keys(n.intl).length : 0, k = (n && n.upg.tel ? 0.85 : 1) * (n && n.upg.ecran ? 0.75 : 1) * (1 - law().t / 500), up = [], dn = [], add = (e, x, v) => { if (v > 0) up.push([e, x, v * k]); };
+  if (n && E) { add('📍', fours().length > 1 ? 'Tes ' + fours().length + ' terrains' : 'Ton terrain', 0.68 * Math.pow(E, 0.42)); add('🧼', 'L’argent blanchi', n.last && n.last.lav ? 0.4 + LAVN[n.lav][0] * 0.8 : 0); add('👑', 'Ton grade', S.grade * 0.15); } else if (!n && S.job) add('🧢', 'Ton taf', 0.25 + S.job.rank * 0.28);
+  if (n) { add('🌍', 'L’étranger', i ? 0.4 * Math.pow(i, 0.55) : 0); add('📦', 'La vente en gros', n.gros ? 0.7 : 0); }
+  add('⚔️', w > 1 ? 'Tes ' + w + ' guerres' : 'La guerre', 0.9 * Math.pow(w, 0.7)); add('🔥', 'La chaleur au-dessus de 45', Math.max(0, h - 45) / 22);
+  dn.push(['🌬️', 'Le temps qui passe', n || S.job ? 1.8 : 3.6]); if (L.rip) dn.push(['📱', 'Le cousin', 2]); if (S.eco.grv > 0) dn.push(['🪧', 'La police en grève', 1.5]);
+  return {up, dn, g: sum(up, x => x[2]), f: sum(dn, x => x[2])};
+}
+const dosNext = (d, h, t) => { const P = dosParts(h, t); return clamp(d + P.g - P.f); };
+// ce que chaque geste enlève : un peu, plus une part de ce qu'il y a
+const profDrop = () => 9 + S.heat * 0.25, menDrop = () => 6 + S.dos * 0.12, feteDrop = () => 8 + S.heat * 0.12;
+const ridDrop = () => 8 + S.heat * 0.45, ridDos = () => 4 + S.dos * 0.12, lachDrop = () => 14 + S.heat * 0.25, lachDos = () => 8 + S.dos * 0.1, viceDos = () => 10 + S.dos * 0.22;
+const dosSeen = () => S.law.rip || S.grade >= 3;
+const lessTxt = (h, d) => [h ? 'chaleur\u00a0−' + Math.round(Math.min(S.heat, h)) : '', d ? dosSeen() ? 'dossier\u00a0−' + Math.round(Math.min(S.dos, d)) : 'dossier en baisse' : ''].filter(Boolean).join(', ');
+act('profil', {l: 'Faire profil bas', d: () => cap1(lessTxt(profDrop())) + '. Les affaires ralentissent un peu', jail: true, f: () => { if (S.net) for (const f of S.net.fours) f.boost -= 0.06; return ok(pick(['Tu rases les murs. Les murs te saluent.', 'Une semaine sans survêtement. Personne ne t’a reconnu.', 'Tu as même acheté une baguette. En payant.']), {heat: -profDrop()}); }});
+act('menage', {l: 'Faire le ménage', d: () => cap1(lessTxt(3, menDrop())) + '. Numéros changés, téléphones à l’eau', max: 1, cost: () => inf(300 + S.grade * 1500), ok: () => S.dos > 2 ? true : 'Rien à nettoyer', f: () => ok(pick(['Trois téléphones au fond du canal. Un pêcheur en remonte un.', 'Tu changes de numéro. Ta mère est vexée de l’apprendre par la voisine.', 'Tout est propre. Même derrière le frigo.']), {dos: -menDrop(), heat: -3, stress: 2})});
 act('avocat', {l: 'Choisir ton avocat', d: 'Payé chaque mois, précieux le jour J', menu: true, max: 99, jail: true, f: () => ({e: '⚖️', cat: 'loi', title: 'Ton avocat', text: `<p>Actuellement : <b>${esc(law().n)}</b>. Un bon avocat allège le dossier, la peine et les saisies.</p>`, choices: LAWS.map((L, i) => ({l: L.n + (i === S.law.av ? ' ✓' : ''), s: (L.s ? fmt(inf(L.s)) + '/mois' : 'Gratuit') + ' · talent ' + L.t + ' · ' + L.d, dis: i === S.law.av ? ' ' : false, f: () => { S.law.av = i; return i ? L.n + ' prend le dossier.' : 'Retour au commis d’office. Il cherche ton nom dans sa pile.'; }})).concat([F0])})});
 act('ripou', {l: 'Un ami au commissariat', d: 'Chaleur et dossier montent moins vite, et tu vois ton dossier', cost: () => 0, tagc: () => S.law.rip ? 'En place' : fmt(ripCost()) + '/mois', menu: true, max: 99, ok: () => S.law.rip ? true : okGr(1)(), f: () => { S.law.rip = !S.law.rip; return S.law.rip ? 'Il s’appelle « le cousin ». Il coûte environ ' + fmt(ripCost()) + ' par mois.' : 'Le cousin range son téléphone. Dommage, il aimait bien ta mère.'; }});
 act('elu', {l: 'Un ami à la mairie', d: 'Procès plus doux, saisies divisées par deux', cost: () => 0, tagc: () => S.law.elu ? 'En place' : fmt(eluCost()) + '/mois', menu: true, max: 99, ok: () => S.law.elu ? true : okGr(3)(), f: () => { S.law.elu = !S.law.elu; return S.law.elu ? 'Il inaugure tes façades avec un grand sourire. Environ ' + fmt(eluCost()) + ' par mois.' : 'Il ne te connaît plus. Il a même supprimé la photo.'; }});
+
+// ---------- Les gros moyens : quand ça déborde ----------
+const waitM = (k, m) => S.flags[k] != null && S.t - S.flags[k] < m ? 'À refaire dans ' + (m - S.t + S.flags[k]) + ' mois' : true;
+act('rideau', {l: 'Baisser tous les rideaux', d: () => 'Un mois sans rien vendre' + (S.net && S.net.last && S.net.last.ca > 0 ? ' (≈\u00a0' + sfmt(-S.net.last.ca) + ')' : '') + ' : ' + lessTxt(ridDrop(), ridDos()), ok: () => hasFour() !== true ? hasFour() : S.flags.rid === S.t + 1 ? 'Tout est déjà fermé ce mois-ci' : waitM('ridT', 4), f: () => {
+  S.flags.rid = S.t + 1; S.flags.ridT = S.t; for (const f of S.net.fours) if (!f.pause) f.closed = Math.max(f.closed, 1); logm('🔒 Un mois rideaux baissés.');
+  return ok(pick(['Les chaises n’ont jamais été aussi bien rangées. Vasseur planque devant un rideau fermé, avec un bon livre.', 'Un mois de vacances pour tout le monde. Le chat du hall ne comprend pas.', 'Le quartier dort jusqu’à dix heures. Les pigeons aussi.']), {heat: -ridDrop(), dos: -ridDos(), stress: -6});
+}});
+act('lacher', {l: 'Lâcher un terrain à Vasseur', d: () => 'Elle a sa photo dans le journal, toi tu respires : ' + lessTxt(lachDrop(), lachDos()), menu: true, max: 99, ok: () => hasFour() !== true ? hasFour() : fours().length < 2 ? 'Il te faut au moins deux terrains' : waitM('lach', 3), f: () => ({e: '📰', p: VASS, cat: 'loi', title: 'Lequel tu lâches ?', text: `<div class="narr">${face(VASS, 62)}<p>On vide tout la veille, on laisse six chaises et un parasol. Personne dedans. Vasseur adore les parasols.</p></div><p class="mut sm">Le quartier redevient libre. ${esc(cap1(lessTxt(lachDrop(), lachDos())))}.</p>`,
+  choices: fours().slice().sort((a, b) => fourValue(a) - fourValue(b)).slice(0, 6).map(f => ({l: KINDS[f.k].e + ' ' + qName(f), s: CITIES[f.city].n + ' · il vaut ' + fmt(fourValue(f)), f: () => {
+    S.net.fours = S.net.fours.filter(x => x !== f); S.q[qk(f.city, f.qi)] = null; if (S.fv === f.id) S.fv = null; S.flags.lach = S.t; logm('📰 ' + fourName(f) + ' : lâché à la brigade.');
+    return ok(pick(['Douze camions, un hélicoptère, et personne dedans. Vasseur pose pour le journal entre deux chaises en plastique.', 'Au journal de vingt heures, on parle d’un « coup dur ». Toi, tu as déjà changé de trottoir.', 'Ils ont tout saisi, même la boîte aux lettres. La une est encadrée au commissariat.']), {heat: -lachDrop(), dos: -lachDos(), resp: -5}); }})).concat([{l: 'Je garde tout'}])})});
+const viceP = () => clamp(0.28 + lawBonus() / 150, 0.3, 0.9);
+act('vice', {l: 'Chercher le vice de procédure', d: () => S.law.av ? Math.round(viceP() * 100) + ' % de chances avec ' + law().n + ' : ' + lessTxt(0, viceDos()) : 'Un vrai avocat peut faire annuler une partie du dossier', cost: () => S.law.av ? inf(3000 + S.grade * 12000) : 0, ok: () => !S.law.av ? 'Il te faut un vrai avocat' : S.law.trial ? 'Le procès est lancé : prépare ta défense' : S.dos < 12 ? 'Le dossier est trop maigre' : waitM('vice', 3), f: () => {
+  S.flags.vice = S.t; return chance(viceP()) ? ok(pick(['Une date, un tampon, une virgule. Toute la pièce 14 part à la poubelle.', 'Le procès-verbal était signé un 31 novembre. La juge a relu trois fois.', 'Le chien renifleur n’avait pas son diplôme. Annulé.']), {dos: -viceDos()}) : ok('Le tampon était bon. La date aussi. Même le chien avait ses papiers.', {dos: -4, stress: 3});
+}});
 
 // ---------- Le mois de la loi ----------
 function loiMonth() {
@@ -22,11 +61,7 @@ function loiMonth() {
   if (jail) { jailMonth(); return; }
   if (L.jail) freeModal();
   // la chaleur
-  const E = n ? expo() : 0, w = liveGangs().filter(k => S.gangs[k].war).length, job = S.job;
-  let g = n && E ? 3.3 * Math.pow(E, 0.55) * polAvg() : job ? 1.5 + job.rank * 0.5 : 0;
-  g += flashy() * 0.35 + w * 1.6 + (S.eco.crs > 0 ? 3 : 0) + (n && n.coupe === 2 ? 1.5 : 0);
-  if (n) g *= (1 - 0.055 * pow('guet')) * (L.rip ? 0.8 : 1);
-  S.heat = clamp(S.heat + g - S.heat * (n && n.upg.studio ? 0.19 : 0.135) - (S.eco.grv > 0 ? 6 : 0) - 0.5);
+  S.heat = heatNext(S.heat, S.t);
   // les descentes
   if (n) {
     let shown = false;
@@ -34,14 +69,11 @@ function loiMonth() {
       if (f.closed || f.pause) continue;
       const p = clamp((0.008 + Math.pow(S.heat / 100, 1.5) * 0.15 * Math.sqrt(KINDS[f.k].x)) * CITIES[f.city].pol * (1 - 0.065 * pow('guet')) * (n.upg.cams ? 0.75 : 1) * (S.eco.crs > 0 ? 1.5 : S.eco.grv > 0 ? 0.4 : 1) * (1 + (gerOf(f) && TR(gerOf(f)).raid || 0)) * Math.max(0.25, 1 + terMul(f).rd), 0, 0.35);
       if (!chance(p)) continue; stat('raid');
-      if (!shown && !Q.some(m => m.big)) { shown = true; pushModal(raidModal(f)); } else { f.closed = 1; f.R = clamp(f.R - 0.1, 1, 5); note('🚨 Descente ' + aQ(fourName(f)) + ' : fermé un mois.'); S.dos = clamp(S.dos + 1); }
+      if (!shown && !Q.some(m => m.big)) { shown = true; pushModal(raidModal(f)); } else { f.closed = 1; f.R = clamp(f.R - 0.1, 1, 5); note('🚨 Descente ' + aQ(fourName(f)) + ' : fermé un mois.'); S.dos = clamp(S.dos + 0.5); }
     }
   }
   // le dossier
-  const o = S.dst; let d = n && E ? 0.86 * Math.pow(E, 0.45) + (n.last && n.last.lav ? 0.5 + LAVN[n.lav][0] : 0) + Object.keys(n.intl).length * 0.35 + (n.gros ? 1 : 0) + S.grade * 0.2 : job ? 0.25 + job.rank * 0.28 : 0;
-  d += w * 1.1 + Math.max(0, S.heat - 45) / 17;
-  d *= (n && n.upg.tel ? 0.85 : 1) * (n && n.upg.ecran ? 0.75 : 1) * (1 - law().t / 500);
-  S.dos = clamp(S.dos + d - (n || job ? 1.5 : 3.6) - (L.rip ? 2 : 0) - (S.eco.grv > 0 ? 1.5 : 0));
+  const o = S.dst; S.dos = dosNext(S.dos, S.heat, S.t);
   let st = 0; DST.forEach((x, i) => { if (S.dos >= x.v) st = i; });
   if (!L.trial && L.cav <= 0) {
     if ((S.dos >= 87 && chance(0.5)) || (S.dos >= 68 && chance(0.07))) pushModal(arrestModal());
@@ -61,9 +93,9 @@ function raidModal(f) {
   const lose = (r, ks) => { const c = Math.min(Math.max(0, S.sale), Math.round(((f.last && f.last.ca) || inf(1500)) * 0.35 * r * sv)); S.sale -= c; let v = 0; for (const k of PKEYS) { const q = n.st[k].kg * ks * sv * (1 - Math.min(0.8, nou * 0.15)); n.st[k].kg -= q; v += q * n.st[k].c; } return fmt(c + v); };
   const who = gerOf(f), arr = p => { if (who && chance(p)) { who.off = ri(3, 8); who.jail = 1; f.ger = null; return ' ' + first(who) + ' est tombé' + (who.g === 'f' ? 'e' : '') + '.'; } return ''; };
   return {e: '🚨', cat: 'loi', title: 'Descente ' + aQ(qName(f)), text: `<div class="uscene">${fourScene(f, true, {raid: 1})}</div><p>${vo ? esc(voisP(f).n) + ' a tapé trois fois sur le radiateur. C’est le signal. Vous avez une minute.' : warned ? 'Tes guetteurs ont hurlé « ARAH ! » une minute avant. Une minute, c’est énorme.' : 'Personne n’a rien vu venir. Trois camions, un chien et la commandante Vasseur avec son thermos.'}</p>`, choices: [
-    {l: '🏃 Tout le monde se disperse', s: warned ? 'Presque tout le monde s’en sort' : 'Tu perds une partie de la recette', f: () => { f.closed = 1; f.R = clamp(f.R - 0.1, 1, 5); if (warned) return ok('Ils ont saisi onze chaises et un parasol. Terrain fermé un mois.', {dos: 1, resp: 3}); return ok('Saisis : ' + lose(1, 0.12) + '. Terrain fermé un mois.' + arr(0.18), {dos: 3, stress: 5}); }},
-    {l: '🧱 Bloquer l’entrée avec des caddies', s: 'Tu sauves la came, pas ton image', f: () => { f.closed = 2; if (chance(warned ? 0.75 : 0.5)) return ok('Trente-huit caddies, un canapé, une vieille machine à laver. Rien de saisi.', {heat: 7, dos: 2, resp: 9}); return ok('Le bélier a gagné contre la machine à laver. Saisis : ' + lose(1.2, 0.25) + '.' + arr(0.4), {heat: 6, dos: 5, stress: 6}); }},
-    {l: '☕ Leur proposer un café', s: 'Sur un malentendu…', f: () => { f.closed = 1; return chance(0.3 + S.malin / 300) ? ok('Vasseur a pris le café. Noir, sans sucre. Elle n’a rien trouvé, et elle a dit « à bientôt ».', {dos: 3, heat: -6, resp: 4}) : ok('Ils ont pris le café, et la caisse avec. Saisis : ' + lose(1, 0.18) + '.' + arr(0.25), {dos: 4, stress: 4}); }}]};
+    {l: '🏃 Tout le monde se disperse', s: warned ? 'Presque tout le monde s’en sort' : 'Tu perds une partie de la recette', f: () => { f.closed = 1; f.R = clamp(f.R - 0.1, 1, 5); if (warned) return ok('Ils ont saisi onze chaises et un parasol. Terrain fermé un mois.', {resp: 3}); return ok('Saisis : ' + lose(1, 0.12) + '. Terrain fermé un mois.' + arr(0.18), {dos: 2, stress: 5}); }},
+    {l: '🧱 Bloquer l’entrée avec des caddies', s: 'Tu sauves la came, pas ton image', f: () => { f.closed = 2; if (chance(warned ? 0.75 : 0.5)) return ok('Trente-huit caddies, un canapé, une vieille machine à laver. Rien de saisi.', {heat: 5, dos: 1, resp: 9}); return ok('Le bélier a gagné contre la machine à laver. Saisis : ' + lose(1.2, 0.25) + '.' + arr(0.4), {heat: 5, dos: 3, stress: 6}); }},
+    {l: '☕ Leur proposer un café', s: 'Sur un malentendu…', f: () => { f.closed = 1; return chance(0.3 + S.malin / 300) ? ok('Vasseur a pris le café. Noir, sans sucre. Elle n’a rien trouvé, et elle a dit « à bientôt ».', {heat: -6, resp: 4}) : ok('Ils ont pris le café, et la caisse avec. Saisis : ' + lose(1, 0.18) + '.' + arr(0.25), {dos: 2, stress: 4}); }}]};
 }
 function stageModal(i) {
   const D = DST[i], w = o => Object.assign({cat: 'loi', title: D.n, text: '<p>' + D.d + '</p>'}, o);
