@@ -115,6 +115,7 @@ function inherit(k) {
   S.name = k.n.split(' ')[0]; if (k.crew) S.sur = k.n.split(' ').slice(1).join(' ') || S.sur; S.g = k.g || 'h'; S.gen++; S.age = Math.max(18, kidAge(k)); S.look = LOOKS.findIndex((l, i) => l[0] === S.g && i % 6 === ri(0, 5)); if (S.look < 0) S.look = S.g === 'f' ? 7 : 1;
   Object.assign(S, {health: 90, happy: 48, stress: 30, malin: Math.max(18, S.malin * 0.45), heat: S.heat * 0.6, dos: S.dos * 0.5, addict: 0, job: null, legit: null, partner: null, married: false, wantKid: false, kids: [], arc: {}, over: false});
   S.pol.r = 0; S.pol.t = null; S.pop *= 0.7;   // l'écharpe ne se transmet pas, l'affection un peu
+  if (spe() && spe().lv) { const s = spe(); s.lv--; s.x = SPX[s.lv]; }   // le surnom non plus : on redescend d'un rang
   S.mum = {rel: 65, know: 100, alive: chance(0.8), last: 0}; S.edu = {done: {}, cur: null}; S.law = Object.assign({}, S.law, {prison: 0, jail: null, trial: null, cav: 0, hit: 0, gel: 0, rec: 0}); S.resp = Math.max(S.resp * 0.55, 0); while (S.grade > 0 && S.resp < RG[S.grade].r * 0.6) S.grade--; if (S.net) for (const p of S.net.crew) p.loy = clamp(p.loy - ri(0, 14));
   for (const id in S.ppl) if (['partner', 'mate', 'boss', 'pote', 'contact', 'traitre', 'kevin'].includes(S.ppl[id].role)) delete S.ppl[id];
   Q = Q.filter(m => m === Q[0]); ach('heir'); logm('🧬 ' + S.name + ' reprend après ' + old + ' (génération ' + S.gen + ').'); return '🧬 ' + S.name + ' prend la chaise. Elle grince toujours.';

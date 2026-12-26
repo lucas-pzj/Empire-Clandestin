@@ -367,5 +367,7 @@ const ACH = [
   ['chats', '🐈', 'Brigade féline', 'Engager quarante chats'], ['chasseur', '🐀', 'Dératiseur', 'Faire 90 ou plus à la chasse aux rats'], ['geant', '🏢', 'Conseil d’administration', 'Acheter une société géante'], ['holding', '🏙️', 'Tout est légal', 'Posséder toutes les sociétés géantes'],
   ['folie', '🎡', 'Personne n’en a besoin', 'Faire une première folie'], ['hippo', '🦛', 'Il a un avocat', 'Ouvrir ton zoo'], ['xanadu', '🏛️', 'Trop, c’est bien', 'Faire huit folies'], ['mecene', '💛', 'Ruban coupé', 'Financer un grand chantier'], ['dette', '💶', 'Un petit virement', 'Payer une part de la dette du pays'],
   ['elu', '🎗️', 'Mains serrées', 'Gagner une élection'], ['presid', '🦚', 'Chers compatriotes', 'Devenir président ou présidente'], ['classe', '📈', 'Dans le classement', 'Entrer chez les plus riches du milieu'], ['podium', '🥉', 'Sur le podium', 'Entrer dans les trois premiers'],
-  ['mois18', '💸', 'Comme en 1989', 'Brasser 1,8 milliard en un mois'], ['legende30', '🌹', 'Adieu, Jardinier', 'Dépasser la fortune de Don Aurelio']
+  ['mois18', '💸', 'Comme en 1989', 'Brasser 1,8 milliard en un mois'], ['legende30', '🌹', 'Adieu, Jardinier', 'Dépasser la fortune de Don Aurelio'],
+  ['mono', '🎯', 'Monomaniaque', 'Ne plus vendre qu’une seule came'], ['refer', '🏅', 'Je vais chez toi', 'Devenir la référence d’une came'], ['roispe', '👑', 'Une seule chose, mais bien', 'Devenir roi ou reine de ta came'], ['tisane', '🍃', 'Infusion royale', 'Devenir roi ou reine du CBD'],
+  ['jackpot', '🎰', 'Le seul stand ouvert', 'Fournir tout le monde pendant une pénurie'], ['celnul', '🔎', 'Affaire classée', 'Faire retomber une cellule de 60 à presque rien'], ['veste', '🧥', 'Retourner sa veste', 'Changer de spécialité']
 ];

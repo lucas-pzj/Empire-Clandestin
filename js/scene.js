@@ -73,6 +73,7 @@ function frame(o, inner) {
 }
 const tagS = (x, y, t, c, r, s, w) => { const n = String(t || '').slice(0, 18).toUpperCase(), z = Math.min(s || 17, (w || 106) / 0.47 / Math.max(5, n.length)); return tap('tag', `<g transform="rotate(${r == null ? -5 : r} ${x} ${y})">${T(x + 1.300, y + 1.500, z, 'rgba(0,0,0,.35)', n)}${T(x, y, z, c, n)}</g>`, 'Tag'); };
 function menuS(x, y, menu, P) {
+  if (spe() && menu === S.net.menu) return tap('menu', speSign(x, y, P), 'Le menu');
   const l = PKEYS.filter(k => menu[k]).slice(0, 5), h = 13 + l.length * 9.500;
   return tap('menu', `<rect x="${x}" y="${y}" width="46" height="${h}" rx="2" fill="#fdfbf4" stroke="#2b2230" stroke-width="1.200"/>${T(x + 23, y + 9, 8.500, '#c43b3b', 'MENU')}${l.map((k, i) => (S.net && S.net.mq[k] && menu === S.net.menu ? `<circle cx="${x + 8}" cy="${y + 15.500 + i * 9.500}" r="4" fill="${NET_COLS[S.net.mq[k].c]}"/>${logoG(S.net.mq[k], x + 5.200, y + 12.700 + i * 9.500, 5.600)}` : `<text x="${x + 4}" y="${y + 18 + i * 9.500}" font-size="7">${PRODS[k].e}</text>`) + `${T(x + 43, y + 18 + i * 9.500, 7.800, '#2b2230', Math.round(sellPrice(k) * (P || 1)) + ' €', {a: 'end'})}`).join('')}`, 'Le menu');
 }
@@ -124,7 +125,7 @@ function fourScene(f, small, o) {
   o = o || {}; const n = S.net, col = NET_COLS[n ? n.color : 'orange'], g = gerOf(f), seed = f.city + f.qi, L = f.last;
   const cr1 = n ? n.crew.filter(p => !(p.off > 0) && (p.role === 'guet' || p.role === 'secu')) : [], off = f.closed > 0 || f.pause || o.raid;
   const cn = off ? 0 : L ? clamp(Math.round(L.cl / KINDS[f.k].cap * 7) + 1, 0, 8) : 3, idx = n ? n.fours.indexOf(f) : 0;
-  const D = {seed, col, name: n ? n.name : '', hall: qName(f).toUpperCase().slice(0, 20), menu: n ? n.menu : {shit: 1}, P: n ? n.P : 1};
+  const D = {seed, col, name: n ? n.name : '', hall: qName(f).toUpperCase().slice(0, 24), menu: n ? n.menu : {shit: 1}, P: n ? n.P : 1};
   const due = p => !small && storyDue(p);
   return frame({label: qName(f)}, nt => {
     let s = DRAW[f.k](D, nt) + decoBack(f, nt, col);
@@ -155,7 +156,7 @@ const heliS = () => `<g class="heli"><polygon points="196,34 120,190 268,190" fi
 // ---------- Ta chaise, quand tu bosses pour quelqu'un ----------
 function jobScene() {
   const j = S.job, G1 = GANGS[j.gang], k = j.rank >= 4 ? 'four' : 'hall', seed = j.city + j.qi, q = CITIES[j.city].q[j.qi], b = PP(j.boss), ms = j.mates.map(PP).filter(Boolean);
-  const D = {seed, col: G1.col, name: G1.n, hall: q.toUpperCase().slice(0, 20), menu: {shit: 1, beuh: 1, coke: j.rank > 1}, P: 1};
+  const D = {seed, col: G1.col, name: G1.n, hall: q.toUpperCase().slice(0, 24), menu: {shit: 1, beuh: 1, coke: j.rank > 1}, P: 1};
   return frame({label: q}, nt => {
     let s = DRAW[k](D, nt) + tagS(k === 'four' ? 76 : 124, k === 'four' ? 98 : 104, G1.n.replace(/^(Les|Le|La) /, ''), G1.col, null, 12);
     s += crowd(seed + (S.t % 5), 4 + (S.t % 3), k === 'four' ? [226, 206, 186, 168, 150, 214, 194] : [140, 120, 100, 80, 60, 40, 22], 182) + passCar({hot: S.heat > 40});

@@ -6,7 +6,7 @@ const BDT = {
   dem: {n: 'Les demandes', e: '💬', d: 'L’équipe, les guetteurs, les voisins : tout passe par lui'},
   ter: {n: 'Les terrains', e: '📍', d: 'Nomme les gérants, agrandit, décore, calme les voisins'},
   exp: {n: 'L’expansion', e: '🏗️', d: 'Ouvre de nouveaux terrains, gérant compris'},
-  arg: {n: 'L’argent et la came', e: '🧼', d: 'Blanchit, achète façades et matériel, soigne les fournisseurs'},
+  arg: {n: 'L’argent et la came', e: '🧼', d: 'Blanchit, achète façades et matériel, soigne les fournisseurs et ta spécialité'},
   car: {n: 'Le cartel', e: '👑', d: 'Domaines, routes, pays, cartels : il desserre le levier qui te freine'}
 };
 const BDK = ['dem', 'ter', 'exp', 'arg', 'car', 'law'], BDL = [30, 45, 60];
@@ -87,6 +87,7 @@ function bdLaw() {
   if (m && S.heat > lim + 4) { const z = A.fete.cost(); if (bdBuyL(z)) { m--; const a = feteDrop() * k; S.heat = clamp(S.heat - a); for (const f of n.fours) f.vois = clamp(voisV(f) + 2); bdSee('🎪', 'Fête de quartier : chaleur −' + Math.round(a), z, 5); } }
   if (m && S.dos > lim + 4 && S.law.av && !S.law.trial && waitM('vice', 3) === true) { const z = A.vice.cost(); if (bdBuyL(z)) { S.flags.vice = S.t; const w = chance(viceP()), a = w ? viceDos() : 4; S.dos = clamp(S.dos - a); bdSee('⚖️', w ? law().n + ' a trouvé la faille' : law().n + ' n’a rien trouvé, cette fois', z, 6); } }
   S.dst = DST.reduce((a, x, i) => S.dos >= x.v ? i : a, 0);
+  bdSpe(lim);
   // Falk : un dîner de ministres dès que la traque dépasse la limite
   const c = car(); if (c && c.tr > lim) { const z = cmy(0.03), a = dinDrop() * (k + 0.1); if (bdBuyL(z)) { c.tr = clamp(c.tr - a); bdSee('🌐', 'Dîner avec des ministres : traque −' + Math.round(a), z, 6); } else bdSee('🌐', 'Pas de quoi inviter les ministres ce mois-ci', 0, 6); }
 }
@@ -109,8 +110,8 @@ function bdTer(all) {
   else if (n.bd.disc && S.heat < (lw ? Math.max(24, lw - 6) : 46)) { for (const f of n.fours) if (f.cb) { f.cons = f.cb; delete f.cb; } n.bd.disc = 0; bdSee('🙂', 'Ça s’est calmé : retour à la normale', 0, 2); }
   // les voisins
   let k = 0, c = 0; for (const f of n.fours.filter(f => !f.pause && voisV(f) < 46).sort((a, b) => voisV(a) - voisV(b)).slice(0, 1 + p.sk)) { const z = soinCost(f); if (!bdBuy(z)) break; f.vois = clamp(voisV(f) + 14); f.boost += 0.05; S.heat = clamp(S.heat - 1.5); k++; c += z; } if (k) bdSee('🏘️', k > 1 ? 'Voisins calmés dans ' + k + ' quartiers' : 'Voisins calmés', c, 1);
-  // les travaux : seulement ce qui se rembourse vite
-  const cand = n.fours.filter(f => !f.closed && !f.pause && f.last && f.last.load > 0.72).map(f => { const u = upKind(f); if (!u || KINDS[u.k].r > S.grade) return null; const a = calcFour(f).prof, o = f.k; f.k = u.k; const b = calcFour(f).prof; f.k = o; return b > a ? {f, u, t: u.p / (b - a)} : null; }).filter(x => x && x.t < 15).sort((a, b) => a.t - b.t); let m = 1 + Math.floor(p.sk / 2);
+  // les travaux : ce qui se rembourse vite ; quand l'argent déborde, on regarde plus loin
+  const cand = n.fours.filter(f => !f.closed && !f.pause && f.last && f.last.load > 0.72).map(f => { const u = upKind(f); if (!u || KINDS[u.k].r > S.grade) return null; const a = calcFour(f).prof, o = f.k; f.k = u.k; const b = calcFour(f).prof; f.k = o; return b > a ? {f, u, t: u.p / (b - a)} : null; }).filter(x => x && x.t < (x.u.p < BR.left * 0.15 ? 40 : 15)).sort((a, b) => a.t - b.t); let m = 1 + Math.floor(p.sk / 2);
   for (const x of cand) { if (!m) break; const cut = n.bd.on.exp ? 0.7 : 1; if (x.u.p > BR.left * cut || !bdBuy(x.u.p)) continue; m--; const f = x.f; f.k = x.u.k; f.p += x.u.p; f.boost -= 0.08; if (f.k === 'four' || f.k === 'super') ach(f.k); fx({resp: 6, heat: 3}); logm('⬆️ ' + qName(f) + (plQ(qName(f)) ? ' deviennent : ' : ' devient : ') + KINDS[f.k].n.toLowerCase() + '.'); bdSee('⬆️', qName(f) + ' : ' + KINDS[f.k].n.toLowerCase(), x.u.p, 6); }
   // la déco
   k = c = 0; for (const f of shuf(n.fours.filter(f => !f.pause && decN(f) < DSLOT[f.k]))) { if (k >= 1 + p.sk) break; const d = BDDEC.find(x => !f.dec[x]); if (!d) continue; const z = decoCost(f, d); if (z > BR.left * 0.2 || !bdBuy(z)) continue; f.dec[d] = S.t + 1; f.vois = clamp(voisV(f) + (DECO[d].v > 0 ? 3 : 0)); stat('deco'); k++; c += z; } if (k) bdSee('🛋️', k > 1 ? k + ' éléments de déco posés' : 'Un élément de déco posé', c, 0);
@@ -160,6 +161,7 @@ function bdArg() {
     }
     if (!did && S.t - (S.seen.bds || -99) >= 6) { S.seen.bds = S.t; bdSee('📦', 'Nos fournisseurs sont au maximum. Un convoi, ou de plus gros contacts, et ça repart', 0, 5); }
   }
+  bdPx();
   // une marque copiée : un reflet argenté sur l'étiquette, et on n'en parle plus
   for (const k of Object.keys(n.mq)) { const x = n.mq[k], z = Math.round(mqCost() * 0.6); if (x.fk && bdBuy(z)) { x.fk = null; x.rep = clamp(x.rep + 3); bdSee('🏷️', 'Fausses « ' + x.n + ' » : c’est réglé', z, 5); } }
   // le matériel du réseau, quand il ne pèse pas lourd

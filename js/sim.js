@@ -10,14 +10,14 @@ function calcFour(f, ratio) {
   const off = f.closed > 0 || f.pause;
   const nf = 0.62 + 0.55 * Math.min(100, n.N + (f.fame || 0)) / 100, rf = 0.62 + 0.11 * f.R, hf = 1 - Math.max(0, S.heat - 45) / 165;
   const base = off ? 0 : K.base * C.p * nf * rf * hf * (1 - 0.26 * rivalShare(f.city)) * (M.hiv ? Math.max(1, SEASON[S.m]) : SEASON[S.m]) * S.eco.conf * (1 + M.cl) * ((f.k === 'livr' || f.k === 'soir') && n.upg.scoot ? 1.15 : 1) * Math.max(0.3, 1 + (f.boost || 0)) * (S.eco.crs > 0 ? 0.88 : 1);
-  let D = 0; const dem = {}, sv = {}, kgs = {}, vf = 1 / (1 + 0.035 * NEWP.filter(k => n.menu[k] && K.mix[k]).length);
+  let D = 0; const sp = spe(), dem = {}, sv = {}, kgs = {}, vf = sp ? speTr() : 1 / (1 + 0.035 * NEWP.filter(k => n.menu[k] && K.mix[k]).length) * speTr();
   let qs = 0;
   for (const k of PKEYS) {
     if (!n.menu[k]) { dem[k] = 0; continue; }
-    const q = clamp(n.st[k].q + CP.q, 4, 99);
-    dem[k] = base * vf * (K.mix[k] || 0) * tasteMul(k) * Math.pow(n.P, -(1.95 - q / 110)) * (0.66 + 0.56 * q / 100) * S.mk[k].dem; D += dem[k]; qs += dem[k] * q;
+    const q = qOf(k);
+    dem[k] = base * vf * (sp ? speMix(f.k, k) : K.mix[k] || 0) * tasteMul(k) * Math.pow(n.P, -(1.95 - q / 110) * speEl()) * (0.66 + 0.56 * q / 100) * S.mk[k].dem; D += dem[k]; qs += dem[k] * q;
   }
-  const q = D > 0 ? qs / D : 50, cap = K.cap * (g ? 1 + 0.03 * g.sk : 1), load = D / cap, s = Math.min(1, 1 / Math.max(0.0001, load));
+  const q = D > 0 ? qs / D : 50, cap = K.cap * (g ? 1 + 0.03 * g.sk : 1) * speCap(f.k), load = D / cap, s = Math.min(1, 1 / Math.max(0.0001, load));
   let ca = 0, cl = 0, cogs = 0;
   for (const k of PKEYS) { if (!dem[k]) { kgs[k] = 0; sv[k] = 0; continue; } sv[k] = dem[k] * s * (ratio ? ratio[k] : 1); cl += sv[k]; ca += sv[k] * sellPrice(k) * n.P * K.bk * (1 + M.bk); kgs[k] = sv[k] / PRODS[k].pk / CP.v; cogs += kgs[k] * (n.st[k].c || prodCost(k)); }
   const need = off ? 0 : Math.max(1, Math.round(K.crew * clamp(load, 0.4, 1)));
@@ -45,7 +45,7 @@ function stepFour(f, r, R) {
 function needKg() { const o = {}; for (const k of PKEYS) o[k] = 0; for (const f of fours()) { if (f.closed > 1 || f.pause) continue; const c = f.closed; f.closed = 0; const r = calcFour(f); f.closed = c; for (const k of PKEYS) o[k] += r.kgs[k] || 0; } return o; }
 const stashCap = () => STASH[S.net.stash].cap, stashKg = () => sum(PKEYS, k => S.net.st[k].kg);
 const supOk = s => S.sup[s].met && S.sup[s].off <= 0 && SUPS[s].r <= S.grade && S.sup[s].rel >= 15;
-const supLeft = s => Math.max(0, SUPS[s].max * (0.7 + S.sup[s].rel / 160) * (S.net.upg.quai ? 1.5 : 1) * (S.sup[s].ex > 0 ? 1.6 : 1) - (S.used['kg' + s] || 0));
+const supLeft = s => Math.max(0, SUPS[s].max * (0.7 + S.sup[s].rel / 160) * (S.net.upg.quai ? 1.5 : 1) * (S.sup[s].ex > 0 ? 1.6 : 1) * speSup(s) - (S.used['kg' + s] || 0));
 const ctD = s => S.sup[s].ct && S.sup[s].ct.t > 0 ? S.sup[s].ct.d : 0;   // remise négociée
 const supPrice = (s, k, q) => buyPrice(k) * SUPS[s].x * (1 - ctD(s)) * (1 - (S.sup[s].rel - 50) / 520) * (1 - clamp(Math.log10(1 + q / 25) * 0.035, 0, 0.1));
 const supsFor = k => Object.keys(SUPS).filter(s => supOk(s) && SUPS[s].p.includes(k)).sort((a, b) => SUPS[a].x * (1 - ctD(a)) / (0.62 + SUPS[a].q / 240) - SUPS[b].x * (1 - ctD(b)) / (0.62 + SUPS[b].q / 240));
@@ -68,7 +68,7 @@ function autoSupply() {
 // ---------- Le réseau ----------
 function netMonth() {
   const n = S.net; if (!n) return null;
-  const R = {ca: 0, cogs: 0, wages: 0, fx: 0, skim: 0, crew: 0, cl: 0, lav: 0, com: 0, fr: 0, intl: 0, gros: 0, trib: 0, bribe: 0, atel: 0, car: 0, carC: 0, gea: 0, rats: 0, tot: 0, n: n.fours.length};
+  const R = {ca: 0, cogs: 0, wages: 0, fx: 0, skim: 0, crew: 0, cl: 0, lav: 0, com: 0, fr: 0, intl: 0, gros: 0, trib: 0, bribe: 0, atel: 0, car: 0, carC: 0, gea: 0, rats: 0, tot: 0, n: n.fours.length}, sp0 = spe();
   R.atel = prodMonth(); if (n.auto) autoSupply();
   const need = needKg(), ratio = {}; for (const k of PKEYS) ratio[k] = need[k] > 0 ? Math.min(1, n.st[k].kg / need[k]) : 1;
   const use = {}; for (const k of PKEYS) use[k] = 0;
@@ -92,6 +92,7 @@ function netMonth() {
   R.fr = Math.round(R.fr * S.eco.infl); R.gea = geaMonth(); S.cash += R.fr + R.gea; cap += geaCap();
   const lv = LAVN[n.lav][0]; R.cap = Math.round(lavCap() * lv);
   if (lv && cap && S.law.gel <= 0) { const keep = 1.15 * (R.cogs + R.wages + R.fx + R.crew + R.bribe + R.atel), a = Math.min(Math.max(0, S.sale - keep), R.cap); if (a > 1) { S.sale -= a; R.lav = Math.round(a); R.com = Math.round(a * lavCom()); S.cash += a - R.com; ach('lave'); } }
+  if (sp0) { const a = speClean(R, 1.15 * (R.cogs + R.wages + R.fx + R.crew + R.bribe + R.atel)); R.lav += a; }
   R.rats = ratMonth();
   // notoriété
   const on = n.fours.filter(f => !f.closed), aR = on.length ? avg(on.map(f => f.R)) : 3, tgt = clamp(5 + 9 * Math.log(1 + n.fours.length * 1.1) + (aR - 3.4) * 9 + S.grade * 3.2 + Object.keys(n.intl).length * 1.5 + Math.min(8, sum(on, f => decV(f, 'N')) + sum(Object.values(n.mq), m => m.rep) / 40), 0, 97);
@@ -214,7 +215,7 @@ function nextMonth() {
   if (!S || S.over || Q.length) return null;
   const nw0 = netWorth(), c0 = S.cash, s0 = S.sale;
   S.t++; S.m++; if (S.m > 11) { S.m = 0; S.y++; }
-  ecoMonth(); jobMonth(); const R = netMonth(); terMonth(); cameMonth(); legitMonth(); personalMonth(); loiMonth(); traqueMonth(); gangMonth(); chefMonth(); smsMonth(); brasMonth(); milMonth();
+  ecoMonth(); jobMonth(); const R = netMonth(); terMonth(); cameMonth(); legitMonth(); personalMonth(); loiMonth(); traqueMonth(); gangMonth(); chefMonth(); smsMonth(); brasMonth(); speMonth(); milMonth();
   if (S.debt) debtMonth();
   if (!S.job && !S.net && S.law.prison <= 0) { S.clean++; if (S.clean === 24 && S.flags.range) { ach('clean'); pushModal(cleanModal()); } } else S.clean = 0;
   if (S.m === 0) yearly();
@@ -240,6 +241,7 @@ const GOALS = [
   {k: 'n3', c: () => !!S.net, t: 'Devenir dealer installé', d: 'Le respect monte chaque mois avec tes terrains et tes coups.', v: () => [S.resp, RG[1].r], r: {sale: 2000}},
   {k: 'n4', c: () => !!S.net, t: 'Ouvrir une façade', d: 'Un barber shop suffit pour commencer à blanchir.', v: () => [S.net ? sum(Object.values(S.net.fronts)) : 0, 1], r: {resp: 10}},
   {k: 'm2', c: () => !!S.net, t: 'Lancer ta première marque', d: 'Business, Came, puis « Marques ».', v: () => [S.net ? Object.keys(S.net.mq).length : 0, 1], r: {resp: 12}},
+  {k: 'sp1', c: () => !!spe(), t: 'Devenir la référence', d: 'Ta spécialité monte avec la qualité, la marque et le nombre de terrains.', v: () => [spe() ? spe().x : 0, SPX[2]], r: {resp: 20}},
   {k: 'n5', c: () => !!S.net, t: 'Avoir 25 000 € de propre', d: 'Le propre paie les façades, la maison et l’avocat.', v: () => [Math.max(0, S.cash), 25000], r: {resp: 12}},
   {k: 'n6', c: () => !!S.net, t: 'Prendre un quartier à un rival', d: 'Onglet Carte : touche une ville, choisis un quartier.', v: () => [S.stat.take || 0, 1], r: {resp: 20}},
   {k: 'm3', c: () => !!S.net && S.grade >= 1, t: 'Conclure un accord avec un chef', d: 'Carte, touche un gang, puis « Le rencontrer ».', v: () => [S.stat.accord || 0, 1], r: {resp: 18}},
@@ -249,6 +251,7 @@ const GOALS = [
   {k: 'n9', c: () => !!S.net, t: 'Devenir caïd', d: nb(RG[3].r) + ' de respect.', v: () => [S.resp, RG[3].r], r: {sale: 40000}},
   {k: 'n10', c: () => !!S.net, t: 'Mettre un pied à l’étranger', d: 'Onglet Carte, puis Europe.', v: () => [S.net ? Object.keys(S.net.intl).length : 0, 1], r: {resp: 60}},
   {k: 'n11', c: () => !!S.net, t: 'Faire tomber un gang', d: 'Affaiblis-le jusqu’à ce qu’il dépose les armes.', v: () => [GKEYS.filter(k => S.gangs[k].dead).length, 1], r: {resp: 80}},
+  {k: 'sp2', c: () => !!spe(), t: 'Devenir le numéro un de ta came', d: 'Garde ta spécialité jusqu’au dernier rang.', v: () => [spe() ? spe().x : 0, 100], r: {resp: 120}},
   {k: 'n12', c: () => !!S.net, t: 'Contrôler une ville entière', d: 'Tous les quartiers à ton nom.', v: () => [Math.max(...CKEYS.map(c => CITIES[c].q.filter((_, i) => S.q[qk(c, i)] === 'me').length / CITIES[c].q.length)) * 100, 100], r: {resp: 100, sale: 150000}},
   {k: 'n13', c: () => !!S.net, t: 'Devenir baron', d: nb(RG[4].r) + ' de respect.', v: () => [S.resp, RG[4].r], r: {sale: 200000}},
   {k: 'n14', c: () => !!S.net, t: 'Lancer la vente en gros', d: 'Les autres gangs deviennent tes clients.', v: () => [S.net && S.net.gros ? 1 : 0, 1], r: {resp: 120}},

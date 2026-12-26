@@ -185,3 +185,8 @@ body.lock #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}html.
 .rich{gap:6px}.rich .ucard{padding:6px 10px}.rich .me{border-color:var(--or);background:color-mix(in srgb,var(--or) 14%,var(--card))}
 .sh-body .ulist{margin:8px 0}
 .ulist+.acts,.ulist+.acts.top{margin-top:9px}
+.spe{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center;margin:2px 0 8px}.spe b{display:block;font:italic 800 23px/1.05 'Barlow Condensed',sans-serif}.spe small{display:block;color:var(--mut);font-size:13.500px;line-height:1.3;margin-top:3px}.spe .gbar{display:block;margin:7px 0 0;background:var(--line)}
+.spb{display:block;overflow:visible}.mqbig .spb{margin:0 auto}
+.spa{margin:8px 0;padding:9px 12px;border-radius:12px;font-size:15px;line-height:1.35;border:1px solid var(--or);background:color-mix(in srgb,var(--or) 13%,var(--card2))}.spa.pen{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 11%,var(--card2))}
+.spec{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.spl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.spl span{background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:5px 11px;font-size:14px;line-height:1.3}

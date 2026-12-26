@@ -104,6 +104,8 @@ function fx(o) {
   if (o.know) S.mum.know = clamp(S.mum.know + o.know);
   if (o.perf && S.job) { S.job.perf = clamp(S.job.perf + o.perf); c.push('📊 ' + (o.perf > 0 ? '+' : '−') + Math.abs(o.perf)); }
   if (o.rel && S.job) { S.job.rel = clamp(S.job.rel + o.rel); c.push('🤝 ' + (o.rel > 0 ? '+' : '−') + Math.abs(o.rel)); }
+  if (o.sx && spe()) { const s = spe(), b = s.x; s.x = clamp(s.x + o.sx, SPX[s.lv], 100); const d = Math.round(s.x - b); if (d) c.push('🎯 ' + (d > 0 ? '+' : '−') + Math.abs(d)); }
+  if (o.cel && spe()) { const s = spe(), b = s.cel; if (o.cel < 0) celCut(-o.cel); else s.cel = clamp(s.cel + o.cel); const d = Math.round(s.cel - b); if (d) c.push('🔎 ' + (d > 0 ? '+' : '−') + Math.abs(d)); }
   if (o.pop) { const b = S.pop; S.pop = clamp(S.pop + o.pop); const d = Math.round(S.pop - b); if (d) c.push('💛 ' + (d > 0 ? '+' : '−') + Math.abs(d)); }
   if (o.tr && S.net && S.net.car) { const C = S.net.car, b = C.tr; C.tr = clamp(C.tr + o.tr); const d = Math.round(C.tr - b); if (d) c.push('🌐 ' + (d > 0 ? '+' : '−') + Math.abs(d)); }
   if (o.N && S.net) { S.net.N = clamp(S.net.N + o.N, 0, 99); c.push('📣 ' + (o.N > 0 ? '+' : '−') + NFK.format(Math.abs(o.N))); }
