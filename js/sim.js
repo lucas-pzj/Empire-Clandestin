@@ -93,14 +93,14 @@ function netMonth() {
   const lv = LAVN[n.lav][0]; R.cap = Math.round(lavCap() * lv);
   if (lv && cap && S.law.gel <= 0) { const keep = 1.15 * (R.cogs + R.wages + R.fx + R.crew + R.bribe + R.atel), a = Math.min(Math.max(0, S.sale - keep), R.cap); if (a > 1) { S.sale -= a; R.lav = Math.round(a); R.com = Math.round(a * lavCom()); S.cash += a - R.com; ach('lave'); } }
   if (sp0) { const a = speClean(R, 1.15 * (R.cogs + R.wages + R.fx + R.crew + R.bribe + R.atel)); R.lav += a; }
-  R.rats = ratMonth();
+  R.glo = gloMonth(R); R.rats = ratMonth();
   // notoriété
   const on = n.fours.filter(f => !f.closed), aR = on.length ? avg(on.map(f => f.R)) : 3, tgt = clamp(5 + 9 * Math.log(1 + n.fours.length * 1.1) + (aR - 3.4) * 9 + S.grade * 3.2 + Object.keys(n.intl).length * 1.5 + Math.min(8, sum(on, f => decV(f, 'N')) + sum(Object.values(n.mq), m => m.rep) / 40), 0, 97);
   n.N = clamp(n.N + (tgt - n.N) * 0.055, 0, 99);
   // respect
   const gain = 1.1 * Math.pow(n.fours.length, 0.8) + Math.pow(Math.max(0, R.ca) / 9000, 0.62) + myQ().length * 0.35 + Object.keys(n.intl).length * 3 + Math.pow(R.car / 1e6, 0.6) * 0.8 + (S.law.prison > 0 ? -2 : 0);
   S.resp = Math.max(0, S.resp + gain);
-  R.prof = R.ca - R.cogs - R.wages - R.fx - R.skim - R.crew - R.bribe - R.atel + R.fr + R.intl + R.gros + R.trib - R.com + R.car - R.carC + R.gea - R.rats;
+  R.prof = R.ca - R.cogs - R.wages - R.fx - R.skim - R.crew - R.bribe - R.atel + R.fr + R.intl + R.gros + R.trib - R.com + R.car - R.carC + R.gea - R.rats - R.glo;
   R.tot = R.ca + R.car + Math.max(0, R.intl) + R.gros + R.trib + R.fr + Math.max(0, R.gea); S.bestM = Math.max(S.bestM || 0, R.tot); if (R.tot >= REC.mois) ach('mois18');
   for (const k in R) if (typeof R[k] === 'number') R[k] = Math.round(R[k]);
   n.last = R; n.hist.push(R.prof); if (n.hist.length > 36) n.hist.shift();
@@ -215,7 +215,7 @@ function nextMonth() {
   if (!S || S.over || Q.length) return null;
   const nw0 = netWorth(), c0 = S.cash, s0 = S.sale;
   S.t++; S.m++; if (S.m > 11) { S.m = 0; S.y++; }
-  ecoMonth(); jobMonth(); const R = netMonth(); terMonth(); cameMonth(); legitMonth(); personalMonth(); loiMonth(); traqueMonth(); gangMonth(); chefMonth(); smsMonth(); brasMonth(); speMonth(); milMonth();
+  ecoMonth(); jobMonth(); const R = netMonth(); terMonth(); cameMonth(); legitMonth(); personalMonth(); loiMonth(); traqueMonth(); gangMonth(); chefMonth(); smsMonth(); brasMonth(); speMonth(); milMonth(); nemMonth();
   if (S.debt) debtMonth();
   if (!S.job && !S.net && S.law.prison <= 0) { S.clean++; if (S.clean === 24 && S.flags.range) { ach('clean'); pushModal(cleanModal()); } } else S.clean = 0;
   if (S.m === 0) yearly();

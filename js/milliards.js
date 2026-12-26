@@ -17,7 +17,7 @@ const catP = () => mil(0.4);
 const elast = () => Math.round(Math.max(0, S.sale) / 1e6 * 0.9 + 12);   // les élastiques, pour tenir les liasses
 function ratMonth() {
   const B = bil(), over = S.sale - bilCap(); B.eat = 0; if (over <= 0) return 0;
-  const e = Math.round(over * (B.cats ? 0.03 : 0.08)); if (e < 1000) return 0; S.sale -= e; B.eat = e; B.tot += e;
+  const e = Math.round(over * (B.cats ? 0.03 : 0.08) * df().rat); if (e < 1000) return 0; S.sale -= e; B.eat = e; B.tot += e;
   if (!S.flags.rats) { S.flags.rats = 1; pushModal(ratsModal(e)); } else note('🐀 Les rats ont mangé ' + fmt(e) + '.');
   return e;
 }

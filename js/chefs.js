@@ -124,6 +124,7 @@ function takeQ(c, i, why) {
 // rompre un pacte se paie en parole
 const breakPact = k => { const g = S.gangs[k]; if (!(g.pact > 0)) return ''; g.pact = 0; S.parole = clamp(S.parole - 18); gmem(k, 'Tu as rompu le pacte'); g.rel = clamp(g.rel - 20); return ' Et le pacte ? Quel pacte ?'; };
 function quartModal(c, i) {
+  if (nemHold(qk(c, i))) return nemQuart(c, i);
   const o = S.q[qk(c, i)], q = CITIES[c].q[i], f = fours(x => x.city === c && x.qi === i)[0], back = {l: 'Retour', f: () => cityModal(c)};
   if (o === 'me' && f) return {e: KINDS[f.k].e, cat: 'net', title: q, text: `<div class="uscene">${fourScene(f, true)}</div>`, choices: [{l: '📍 Y aller', f: () => { S.tab = 'work'; WSUB = 'ter'; S.fv = f.id; return null; }}, back]};
   if (o === 'me' || !o) return S.net ? openKind(c, i) : {e: '🏚️', cat: 'map', title: q, text: '<p>Personne ne tient ce quartier. Pas encore.</p>', choices: [{l: '🎒 Monter ton réseau', dis: canDo('lancer') === true ? false : canDo('lancer'), f: () => launchName()}, back]};

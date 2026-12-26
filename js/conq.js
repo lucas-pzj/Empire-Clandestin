@@ -155,8 +155,8 @@ function conqHtml() {
 }
 // le petit cercle d'une ville : une part par quartier, comme sur la carte
 function ringS(c) {
-  const q = CITIES[c].q.map((_, i) => S.q[qk(c, i)]).sort((a, b) => (b === 'me') - (a === 'me')), st = Math.PI * 2 / q.length, R = 20, P = a => (23 + Math.cos(a) * R).toFixed(1) + ' ' + (23 + Math.sin(a) * R).toFixed(1), m = q.filter(o => o === 'me').length;
-  return `<svg viewBox="0 0 46 46" width="46" height="46" class="map" aria-hidden="true">${q.map((o, i) => { const a = -Math.PI / 2 + st * i; return `<path d="M23 23L${P(a)}A${R} ${R} 0 0 1 ${P(a + st - 0.09)}Z" fill="${o === 'me' ? NET_COLS[S.net.color] : o ? GANGS[o].col : 'var(--empty)'}"/>`; }).join('')}<circle cx="23" cy="23" r="10.500" class="hub"/><text x="23" y="27.500" text-anchor="middle" class="num">${m || ''}</text></svg>`;
+  const q = CITIES[c].q.map((_, i) => nemHold(qk(c, i)) ? '!' : S.q[qk(c, i)]).sort((a, b) => (b === 'me') - (a === 'me')), st = Math.PI * 2 / q.length, R = 20, P = a => (23 + Math.cos(a) * R).toFixed(1) + ' ' + (23 + Math.sin(a) * R).toFixed(1), m = q.filter(o => o === 'me').length;
+  return `<svg viewBox="0 0 46 46" width="46" height="46" class="map" aria-hidden="true">${q.map((o, i) => { const a = -Math.PI / 2 + st * i; return `<path d="M23 23L${P(a)}A${R} ${R} 0 0 1 ${P(a + st - 0.09)}Z" fill="${o === 'me' ? NET_COLS[S.net.color] : o === '!' ? NC().col : o ? GANGS[o].col : 'var(--empty)'}"/>`; }).join('')}<circle cx="23" cy="23" r="10.500" class="hub"/><text x="23" y="27.500" text-anchor="middle" class="num">${m || ''}</text></svg>`;
 }
 function cityPick() {
   const l = CKEYS.map(c => ({c, t: CITIES[c].q.length, r: cityL(c).length, f: emptyQ(c).length, a: CITIES[c].q.filter((_, i) => { const o = S.q[qk(c, i)]; return o && o !== 'me' && S.gangs[o].ally; }).length, D: cityDeal(c)})).filter(x => x.r + x.f).sort((a, b) => a.r + a.f - b.r - b.f || a.D.p - b.D.p);

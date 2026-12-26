@@ -54,7 +54,7 @@ function launchGo(ok1) {
 
 // ---------- Ouvrir un terrain ----------
 act('ouvrir', {l: 'Ouvrir un terrain', d: 'Choisis une ville, un quartier libre, une formule', menu: true, max: 99, ok: hasNet, f: () => openCity()});
-const emptyQ = c => CITIES[c].q.map((_, i) => i).filter(i => (S.q[qk(c, i)] == null || S.q[qk(c, i)] === 'me') && !fours(f => f.city === c && f.qi === i).length);
+const emptyQ = c => CITIES[c].q.map((_, i) => i).filter(i => (S.q[qk(c, i)] == null || S.q[qk(c, i)] === 'me') && !nemHold(qk(c, i)) && !fours(f => f.city === c && f.qi === i).length);
 function openCity() {
   const mine = [...new Set(fours().map(f => f.city))], cs = CKEYS.filter(c => emptyQ(c).length).sort((a, b) => mine.includes(b) - mine.includes(a) || CITIES[b].p - CITIES[a].p);
   return {e: '📍', cat: 'net', title: 'Dans quelle ville ?', text: cs.length ? '' : '<p>Plus un seul quartier libre dans le pays. Il va falloir en prendre un à quelqu’un.</p>', choices: cs.map(c => ({l: CITIES[c].n + (mine.includes(c) ? ' · tu y es déjà' : ''), s: cityLine(c), f: () => openQ(c)})).concat([{l: 'Annuler'}])};
@@ -96,7 +96,7 @@ const winP = k => clamp(0.5 + (force() - gangPow(k)) / 85, 0.05, 0.93);
 const dieP = k => clamp(0.012 + (gangPow(k) - force()) / 800, 0.005, 0.09);
 function cityModal(c) {
   const C = CITIES[c];
-  return {e: '🏙️', cat: 'map', title: C.n, re: () => cityModal(c), text: `<p class="mut">${cityLine(c)}${S.net ? ' · ta force : <b>' + force() + '</b>' : ''}</p><div class="ulist">` + C.q.map((q, i) => { const o = S.q[qk(c, i)], f = fours(x => x.city === c && x.qi === i)[0], w = o && o !== 'me' && S.gangs[o]; return `<button class="ucard" data-a="qt" data-c="${c}" data-i="${i}"><span class="ic" style="background:${o === 'me' ? NET_COLS[S.net ? S.net.color : 'gris'] : o ? GANGS[o].col : 'var(--line)'}">${o === 'me' ? (f ? KINDS[f.k].e : '🏴') : o ? GANGS[o].e : '➕'}</span><span class="t"><b>${esc(q)}</b><small>${o === 'me' ? 'À toi' + (f ? ' · ' + KINDS[f.k].n.toLowerCase() : ' · vide') : o ? esc(GANGS[o].n) + (w && w.war ? ' · <span class="bad">en guerre</span>' : w && w.ally ? ' · allié' : '') : 'Libre'}</small></span><span class="go">›</span></button>`; }).join('') + '</div>', choices: cityBig(c).concat([F0])};
+  return {e: '🏙️', cat: 'map', title: C.n, re: () => cityModal(c), text: `<p class="mut">${cityLine(c)}${S.net ? ' · ta force : <b>' + force() + '</b>' : ''}</p><div class="ulist">` + C.q.map((q, i) => { if (nemHold(qk(c, i))) return `<button class="ucard" data-a="qt" data-c="${c}" data-i="${i}"><span class="ic" style="background:${NC().col}">${NC().sg}</span><span class="t"><b>${esc(q)}</b><small><span class="bad">Pris par ${esc(NC().m)}</span></small></span><span class="go">›</span></button>`; const o = S.q[qk(c, i)], f = fours(x => x.city === c && x.qi === i)[0], w = o && o !== 'me' && S.gangs[o]; return `<button class="ucard" data-a="qt" data-c="${c}" data-i="${i}"><span class="ic" style="background:${o === 'me' ? NET_COLS[S.net ? S.net.color : 'gris'] : o ? GANGS[o].col : 'var(--line)'}">${o === 'me' ? (f ? KINDS[f.k].e : '🏴') : o ? GANGS[o].e : '➕'}</span><span class="t"><b>${esc(q)}</b><small>${o === 'me' ? 'À toi' + (f ? ' · ' + KINDS[f.k].n.toLowerCase() : ' · vide') : o ? esc(GANGS[o].n) + (w && w.war ? ' · <span class="bad">en guerre</span>' : w && w.ally ? ' · allié' : '') : 'Libre'}</small></span><span class="go">›</span></button>`; }).join('') + '</div>', choices: cityBig(c).concat([F0])};
 }
 // d'un coup : ouvrir ce qui est libre, ou rafler ce qui ne l'est pas
 function cityBig(c) {

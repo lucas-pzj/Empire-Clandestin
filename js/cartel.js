@@ -81,8 +81,8 @@ function carPlan(ca, t) {
   const px = inf(22e6) * (1.15 - 0.45 * Math.min(1, part)) * r.px * (c.sh ? c.sh.m : 1) * csPx(), gross = q * px;
   return {V, ve, dem, pr, tr, q, part, px, gross, cost: gross * 0.24, sl, bl: dem <= pr && dem <= tr ? 've' : tr <= pr ? 'tr' : 'pr'};
 }
-const domP = () => { const D = CDOM[car().dom]; return D ? mil(D.p) : 0; };
-const rtP = k => Math.round(mil(CROUT[k].p) * (1 + 0.1 * (car().rt[k] || 0)));
+const domP = () => { const D = CDOM[car().dom]; return D ? Math.round(mil(D.p) * df().prix) : 0; };
+const rtP = k => Math.round(mil(CROUT[k].p) * df().prix * (1 + 0.1 * (car().rt[k] || 0)));
 const carValue = () => { const c = car(); return c ? Math.max(0.5 * c.inv, 6 * Math.max(0, c.av || 0)) : 0; };
 // une part de ce que le cartel brasse : sert à doser les prix et les événements
 const cmy = x => { const c = car(); return Math.max(inf(600000), Math.round((c && c.last ? c.last.gross : 0) * x)); };
@@ -157,7 +157,7 @@ function carMonth(R) {
 // ---------- Des pays entiers ----------
 // ce qu'un pays rapporte quand il est plein, au prix du jour
 const ctyFull = k => COUNTRIES[k].pot * 12500 * COUNTRIES[k].rate * S.eco.infl;
-const palP = k => Math.round(10 * ctyFull(k) * (PMUL[(S.net.intl[k].d || 0) + 1] - PMUL[S.net.intl[k].d || 0]));
+const palP = k => Math.round(df().prix * 10 * ctyFull(k) * (PMUL[(S.net.intl[k].d || 0) + 1] - PMUL[S.net.intl[k].d || 0]));
 const palWhy = k => { const c = S.net.intl[k], C = COUNTRIES[k]; return S.law.prison > 0 ? 'Impossible depuis ta cellule' : S.grade < 4 ? 'Il faut être baron' : (c.d || 0) >= 5 ? 'Le pays est déjà à toi' : c.lv < 5 ? 'Investis d’abord sur place jusqu’au maximum' : c.u < C.pot * 0.5 ? 'Il te faut la moitié des points de vente' : c.rel < 25 ? C.op + ' : relation trop basse' : false; };
 function palUp(k) { const c = S.net.intl[k], C = COUNTRIES[k]; c.d = (c.d || 0) + 1; c.rel = clamp(c.rel + 4); if (c.d >= 5) { c.rel = Math.max(c.rel, 82); ach('paysE'); if (paysOwn().length >= 5) ach('pays5'); logm(C.e + ' ' + C.n + ' : tout le pays est à toi.'); } else logm(C.e + ' ' + C.n + ' : ' + PAL[c.d - 1].n + '.'); return PAL[c.d - 1]; }
 function palGo(k) {
@@ -190,7 +190,7 @@ function banquet() {
 const trF = () => RYT[car().ry].tr;
 function trParts() {
   const c = car(), up = [], dn = [], add = (l, e, x, v) => { if (v > 0.04) l.push([e, x, v]); }, part = c.last ? c.last.part : 0, d4 = Object.values(S.net.intl).filter(x => (x.d || 0) >= 4).length;
-  add(up, '📦', 'Ce que tu vends', 7 * Math.pow(part, 0.6) * trF() * cs().tq); add(up, '👑', 'Tes pays entiers', 0.15 * paysOwn().length); add(up, '🎡', 'Tes folies', 0.1 * folFl()); if (S.rk && S.rk <= 3) add(up, '📰', 'Tu es dans le classement', 0.8);
+  add(up, '📦', 'Ce que tu vends', 7 * Math.pow(part, 0.6) * trF() * cs().tq * df().tr); add(up, '👑', 'Tes pays entiers', 0.15 * paysOwn().length); add(up, '🎡', 'Tes folies', 0.1 * folFl()); if (S.rk && S.rk <= 3) add(up, '📰', 'Tu es dans le classement', 0.8);
   add(dn, '🌬️', 'Le temps qui passe', 2.2); add(dn, '🏛️', 'Des ministres aimables', Math.min(1.4, 0.14 * d4)); if (S.net.gea.media) add(dn, '📺', 'Ton groupe de médias', 0.8); if (S.pol.r) add(dn, '🎗️', 'Ton écharpe', 0.35 * S.pol.r);
   return {up, dn, d: sum(up, x => x[2]) - sum(dn, x => x[2])};
 }
@@ -207,7 +207,7 @@ function traqueMonth() {
   const a = c.st || 0; c.tr = trNext(c.tr); c.st = trS(c.tr); if (c.st > a && c.st >= 1) note('🌐 Falk : ' + TST[c.st].charAt(0).toLowerCase() + TST[c.st].slice(1) + '.');
   if (Q.some(m => m.big)) return;
   if (c.tr >= 90 && chance(0.35)) { pushModal(mandatModal()); return; }
-  if (c.tr >= 72 && chance(0.1)) {
+  if (c.tr >= 72 && chance(0.1 * df().tr * df().tr)) {
     const g = Object.keys(S.net.gea).filter(k => !S.net.gea[k].off); if (g.length && chance(0.6)) { const k = pick(g); S.net.gea[k].off = 6; note('🧊 ' + GEA[k].n + ' : comptes gelés six mois.'); logm('🧊 Falk gèle : ' + GEA[k].n + '.'); return; }
     const f = Math.round(Math.min(Math.max(0, S.cash) * 0.05, mil(250))); if (f > 1000) { S.cash -= f; note('🌐 Falk saisit un compte : −' + fmt(f)); logm('🌐 La Brigade mondiale saisit ' + fmt(f) + '.'); return; }
   }

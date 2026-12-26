@@ -12,14 +12,14 @@ const polAvg = () => { const a = fours(); return a.length ? avg(a.map(f => CITIE
 // un gros réseau chauffe plus qu'un petit, mais pas en proportion : cent terrains ne font pas cent fois plus de bruit
 const warN = () => liveGangs().filter(k => S.gangs[k].war).length;
 function heatParts(t) {
-  const n = S.net, L = S.law, E = n && S.flags.rid !== t ? expo() : 0, w = warN(), k = n ? (1 - 0.055 * pow('guet')) * (L.rip ? 0.8 : 1) : 1, up = [], add = (e, x, v) => { if (v > 0) up.push([e, x, v * k]); };
+  const n = S.net, L = S.law, E = n && S.flags.rid !== t ? expo() : 0, w = warN(), k = n ? (1 - 0.055 * pow('guet')) * (L.rip ? 0.8 : 1) * df().law : 1, up = [], add = (e, x, v) => { if (v > 0) up.push([e, x, v * k]); };
   if (n) add('📍', fours().length > 1 ? 'Tes ' + fours().length + ' terrains' : 'Ton terrain', E ? 2.9 * Math.pow(E, 0.42) * polAvg() : 0); else if (S.job) add('🧢', 'Ton taf', 1.5 + S.job.rank * 0.5);
   add('⚔️', w > 1 ? 'Tes ' + w + ' guerres' : 'La guerre', 1.6 * Math.pow(w, 0.7)); add('🕶️', 'Ton train de vie', flashy() * 0.35); add('🚔', 'Les renforts de CRS', S.eco.crs > 0 ? 3 : 0); add('✂️', 'Le produit trop coupé', n && n.coupe === 2 ? 1.5 : 0); if (spe()) add('🔎', celN(spe().k), 1.6 * celW());
   return {up, g: sum(up, x => x[2]), r: n && n.upg.studio ? 0.19 : 0.135, f: 0.5 + (S.eco.grv > 0 ? 6 : 0) + [0, 1, 1.5, 2.5][S.pol.r]};
 }
 const heatNext = (h, t) => { const P = heatParts(t); return clamp(h + P.g - h * P.r - P.f); };
 function dosParts(h, t) {
-  const n = S.net, L = S.law, E = n && S.flags.rid !== t ? expo() : 0, w = warN(), i = n ? Object.keys(n.intl).length : 0, k = (n && n.upg.tel ? 0.85 : 1) * (n && n.upg.ecran ? 0.75 : 1) * (1 - law().t / 500) * [1, 0.9, 0.75, 0.5][S.pol.r], up = [], dn = [], add = (e, x, v) => { if (v > 0) up.push([e, x, v * k]); };
+  const n = S.net, L = S.law, E = n && S.flags.rid !== t ? expo() : 0, w = warN(), i = n ? Object.keys(n.intl).length : 0, k = (n && n.upg.tel ? 0.85 : 1) * (n && n.upg.ecran ? 0.75 : 1) * (1 - law().t / 500) * [1, 0.9, 0.75, 0.5][S.pol.r] * df().law, up = [], dn = [], add = (e, x, v) => { if (v > 0) up.push([e, x, v * k]); };
   if (n && E) { add('📍', fours().length > 1 ? 'Tes ' + fours().length + ' terrains' : 'Ton terrain', 0.68 * Math.pow(E, 0.42)); add('🧼', 'L’argent blanchi', n.last && n.last.lav ? 0.4 + LAVN[n.lav][0] * 0.8 : 0); add('👑', 'Ton grade', S.grade * 0.15); } else if (!n && S.job) add('🧢', 'Ton taf', 0.25 + S.job.rank * 0.28);
   if (n) { add('🌍', 'L’étranger', i ? 0.4 * Math.pow(i, 0.55) : 0); add('📦', 'La vente en gros', n.gros ? 0.7 : 0); }
   add('⚔️', w > 1 ? 'Tes ' + w + ' guerres' : 'La guerre', 0.9 * Math.pow(w, 0.7)); add('🔥', 'La chaleur au-dessus de 45', Math.max(0, h - 45) / 22); if (spe()) add('🔎', celN(spe().k), 0.9 * celW());
@@ -202,7 +202,7 @@ function debtMonth() {
 
 // ---------- Se ranger ----------
 function leaveMil() {
-  let t = 'La page est tournée.';
+  let t = 'La page est tournée.'; S.nem = null; S.nemT = S.t + 24;   // ton ennemi perd tout intérêt
   if (S.net) { t = S.net.crew.length ? 'Ton équipe se disperse.' : 'Les chaises sont repliées.'; for (const x of myQ()) S.q[x] = chance(0.5) ? cityGang(x.split(':')[0]) : null; for (const k in S.net.fronts) S.cash += FRONTS[k].p * S.net.fronts[k] * 0.35 * S.eco.infl; S.cash += Math.round(geaValue() * 0.5); }
   S.net = null; if (S.job) closeJob(); S.fv = null; for (const k of GKEYS) Object.assign(S.gangs[k], {war: false, ally: false, vas: 0, w: null, tax: null, spy: null, pact: 0}); S.law.rip = S.law.elu = false; S.flags.range = 1; S.flags.rangeT = S.t; S.clean = 0; S.flags.pacte = null; ach('range'); logm('🌅 Tu quittes le milieu.'); return t;
 }

@@ -124,8 +124,8 @@ function baseState(o) {
     mum: {rel: 72, know: 4, alive: true, last: 0}, job: null, net: null, legit: null, clean: 0, xp: {best: -1},
     ppl: {}, partner: null, married: false, kids: [], wantKid: false, home: 'mere', homeOwned: false, car: 'pied', lux: {}, inv: {livret: 0, etf: 0, crypto: 0}, edu: {done: {}, cur: null},
     gangs, q, mk, sup, law: {av: 0, rec: 0, prison: 0, jail: null, trial: null, cav: 0, hit: 0, gel: 0, rip: false, elu: false, brac: 0}, debt: null,
-    eco: {infl: 1, conf: 1, crs: 0, grv: 0}, used: {}, seen: {}, flags: {}, arc: {}, ach: {}, log: [], hist: {nw: []}, sms: [], stat: {}, news: null, goal: 0, over: false, savedAt: 0, last: null, tab: 'home', yearStart: 0, parole: 60, fol: {}, pop: 0, pol: {r: 0, t: null, c: {}, det: 0}, rk: 0, rkb: 0, bestM: 0};
-  S.flags.nv2 = S.flags.nv3 = S.flags.nv4 = S.flags.nv5 = S.flags.nv6 = 1; return S;
+    eco: {infl: 1, conf: 1, crs: 0, grv: 0}, used: {}, seen: {}, flags: {}, arc: {}, ach: {}, log: [], hist: {nw: []}, sms: [], stat: {}, news: null, goal: 0, over: false, savedAt: 0, last: null, tab: 'home', yearStart: 0, parole: 60, fol: {}, pop: 0, pol: {r: 0, t: null, c: {}, det: 0}, rk: 0, rkb: 0, bestM: 0, diff: o.diff == null ? 1 : o.diff, nem: null, nemP: [], nemT: 0};
+  S.flags.nv2 = S.flags.nv3 = S.flags.nv4 = S.flags.nv5 = S.flags.nv6 = S.flags.nv7 = 1; return S;
 }
 const START_G = {turbo: 'marseille'};
 const cityGang = c => { const a = GKEYS.filter(g => GANGS[g].ci.includes(c) && !S.gangs[g].dead && Object.keys(S.q).some(k => k.startsWith(c + ':') && S.q[k] === g)); return a[0] || GKEYS.find(g => GANGS[g].ci.includes(c) && !S.gangs[g].dead) || pick(liveGangs()); };
@@ -171,7 +171,7 @@ function newGame(o) {
 const NET_NAMES = ['La Maison', 'Les Cousins', 'Le Bloc', 'Minuit Pile', 'La Fabrique', 'Les Insomniaques', 'La Compagnie', 'Béton Brut', 'Les Étoiles', 'Le Conservatoire'];
 const NET_COLS = {orange: '#f07a24', violet: '#8a3f9e', rouge: '#d23a3a', bleu: '#2c72cf', vert: '#1f9a62', rose: '#df4f92', jaune: '#e2a312', gris: '#5e6472'};
 function seedStock(mo) { const nd = needKg(); for (const k of PKEYS) if (S.net.menu[k]) S.net.st[k] = {kg: nd[k] * mo, q: 58, c: prodCost(k)}; }
-function freeQ(c) { return CITIES[c].q.map((_, i) => i).filter(i => S.q[qk(c, i)] == null); }
+function freeQ(c) { return CITIES[c].q.map((_, i) => i).filter(i => S.q[qk(c, i)] == null && !nemHold(qk(c, i))); }
 // ouvre un terrain dans un quartier libre, sinon en prend un au gang le plus faible (départs seulement)
 function openOwn(k, c) {
   let i = freeQ(c)[0]; if (i == null) i = CITIES[c].q.map((_, j) => j).filter(j => S.q[qk(c, j)] !== 'me').pop(); if (i == null) return null;
@@ -187,7 +187,7 @@ function ensure(o) {
   for (const k of PKEYS) { if (!o.mk[k]) o.mk[k] = {m: 1, h: [1], sh: null, dem: 1}; if (o.net && !o.net.st[k]) o.net.st[k] = {kg: 0, q: 60, c: 0}; }
   for (const k of GKEYS) { if (!o.gangs[k]) o.gangs[k] = {pow: GANGS[k].pow, rel: 45, war: false, ally: false, dead: false}; const g = o.gangs[k]; if (!g.mem) g.mem = []; for (const x of ['seen', 'pact']) if (g[x] == null) g[x] = 0; for (const x of ['tax', 'w', 'spy']) if (g[x] === undefined) g[x] = null; }
   for (const k in SUPS) { if (!o.sup[k]) o.sup[k] = {rel: 50, met: false, off: 0}; const u = o.sup[k]; if (u.ct === undefined) u.ct = null; u.cr = u.cr || 0; u.ex = u.ex || 0; }
-  if (o.parole == null) o.parole = 60;
+  if (o.parole == null) o.parole = 60; if (o.diff == null) o.diff = 1; if (o.nem === undefined) o.nem = null; o.nemP = o.nemP || []; o.nemT = o.nemT || 0;
   // ce que la grosse mise à jour a ajouté : les anciennes parties le reçoivent en douceur
   if (o.net) {
     const n = o.net; n.mq = n.mq || {}; n.prod = Object.assign({serre: null, labo: null}, n.prod); n.seg = Object.assign(newSeg(), n.seg); n.hab = n.hab || []; if (n.house === undefined) n.house = null; n.bd = Object.assign(newBd(), n.bd); n.bd.on = Object.assign(newBd().on, n.bd.on); n.gea = n.gea || {}; n.bil = Object.assign({lv: 0, cats: 0, eat: 0, tot: 0}, n.bil); if (n.car === undefined) n.car = null; if (n.spe === undefined) n.spe = null; n.speM = n.speM || 0; n.speN = n.speN || 0; if (n.menu0 === undefined) n.menu0 = null;

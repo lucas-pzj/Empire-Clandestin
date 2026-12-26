@@ -369,5 +369,6 @@ const ACH = [
   ['elu', '🎗️', 'Mains serrées', 'Gagner une élection'], ['presid', '🦚', 'Chers compatriotes', 'Devenir président ou présidente'], ['classe', '📈', 'Dans le classement', 'Entrer chez les plus riches du milieu'], ['podium', '🥉', 'Sur le podium', 'Entrer dans les trois premiers'],
   ['mois18', '💸', 'Comme en 1989', 'Brasser 1,8 milliard en un mois'], ['legende30', '🌹', 'Adieu, Jardinier', 'Dépasser la fortune de Don Aurelio'],
   ['mono', '🎯', 'Monomaniaque', 'Ne plus vendre qu’une seule came'], ['refer', '🏅', 'Je vais chez toi', 'Devenir la référence d’une came'], ['roispe', '👑', 'Une seule chose, mais bien', 'Devenir roi ou reine de ta came'], ['tisane', '🍃', 'Infusion royale', 'Devenir roi ou reine du CBD'],
+  ['nemvu', '🕯️', 'Un visage, enfin', 'Découvrir qui t’en veut'], ['nemruin', '💥', 'Table rase', 'Ruiner ton grand ennemi'], ['nemtaule', '🔒', 'Tout sauf ton nom', 'Envoyer ton grand ennemi en taule'], ['nemasso', '🤝', 'Deux chaises', 'T’associer avec ton grand ennemi'],
   ['jackpot', '🎰', 'Le seul stand ouvert', 'Fournir tout le monde pendant une pénurie'], ['celnul', '🔎', 'Affaire classée', 'Faire retomber une cellule de 60 à presque rien'], ['veste', '🧥', 'Retourner sa veste', 'Changer de spécialité']
 ];
