@@ -61,7 +61,7 @@ function buyOpts(cost, label, f, fl) {
 // ---------- Le réseau ----------
 function newNet(name, color) {
   const st = {}; for (const k of PKEYS) st[k] = {kg: 0, q: 60, c: 0};
-  return {name, color, N: 5, fours: [], st, menu: {shit: 1, beuh: 1}, auto: true, coupe: 0, P: 1, wage: 1, stash: 0, crew: [], upg: {}, fronts: {}, lav: 0, gros: null, intl: {}, hist: [], last: null, since: S.t, cand: null, miss: 0, mq: {}, prod: {serre: null, labo: null}, seg: newSeg(), hab: [], house: null, bd: newBd(), car: null, gea: {}, bil: {lv: 0, cats: 0, eat: 0, tot: 0}, spe: null, speM: 0, speN: 0, menu0: null};
+  return {name, color, N: 5, fours: [], st, menu: {shit: 1, beuh: 1}, auto: true, coupe: 0, P: 1, wage: 1, stash: 0, crew: [], upg: {}, fronts: {}, lav: 0, gros: null, intl: {}, hist: [], last: null, since: S.t, cand: null, miss: 0, mq: {}, prod: {serre: null, labo: null}, seg: newSeg(), hab: [], house: null, bd: newBd(), car: null, gea: {}, bil: {lv: 0, cats: 0, eat: 0, tot: 0}, spe: null, speM: 0, speN: 0, menu0: null, tp: null};
 }
 function mkFour(k, city, qi, o) {
   return Object.assign({id: uid(), k, city, qi, R: 3.5, fame: 0, ger: null, closed: 0, boost: 0, own: S.t, last: null, hist: [], pause: false, p: Math.round(KINDS[k].p * S.eco.infl), rv: [], dec: {}, vois: 50, cons: 'n', dm: null}, o || {});
@@ -125,7 +125,7 @@ function baseState(o) {
     ppl: {}, partner: null, married: false, kids: [], wantKid: false, home: 'mere', homeOwned: false, car: 'pied', lux: {}, inv: {livret: 0, etf: 0, crypto: 0}, edu: {done: {}, cur: null},
     gangs, q, mk, sup, law: {av: 0, rec: 0, prison: 0, jail: null, trial: null, cav: 0, hit: 0, gel: 0, rip: false, elu: false, brac: 0}, debt: null,
     eco: {infl: 1, conf: 1, crs: 0, grv: 0}, used: {}, seen: {}, flags: {}, arc: {}, ach: {}, log: [], hist: {nw: []}, sms: [], stat: {}, news: null, goal: 0, over: false, savedAt: 0, last: null, tab: 'home', yearStart: 0, parole: 60, fol: {}, pop: 0, pol: {r: 0, t: null, c: {}, det: 0}, rk: 0, rkb: 0, bestM: 0, diff: o.diff == null ? 1 : o.diff, nem: null, nemP: [], nemT: 0};
-  S.flags.nv2 = S.flags.nv3 = S.flags.nv4 = S.flags.nv5 = S.flags.nv6 = S.flags.nv7 = 1; return S;
+  S.flags.nv2 = S.flags.nv3 = S.flags.nv4 = S.flags.nv5 = S.flags.nv6 = S.flags.nv7 = S.flags.nv8 = 1; return S;
 }
 const START_G = {turbo: 'marseille'};
 const cityGang = c => { const a = GKEYS.filter(g => GANGS[g].ci.includes(c) && !S.gangs[g].dead && Object.keys(S.q).some(k => k.startsWith(c + ':') && S.q[k] === g)); return a[0] || GKEYS.find(g => GANGS[g].ci.includes(c) && !S.gangs[g].dead) || pick(liveGangs()); };
