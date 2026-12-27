@@ -171,6 +171,7 @@ function legitMonth() {
 const kidAge = k => Math.floor((S.t - k.t) / 12);
 const flashy = () => CARS[S.car].fl + sum(Object.keys(S.lux), k => S.lux[k] ? LUX[k].fl : 0);
 function livingCost() {
+  if (window.MEGA) return 0;
   const H = HOMES[S.home]; const home = S.homeOwned ? H.buy * 0.0009 : H.r;
   return Math.round((home + CARS[S.car].u + (S.home === 'mere' ? 140 : 430) * (S.partner ? 0.8 : 1) + sum(S.kids, k => kidAge(k) < 20 ? 420 : 0) + sum(Object.keys(S.lux), k => S.lux[k] ? LUX[k].u : 0) + LAWS[S.law.av].s + folUp()) * S.eco.infl);
 }

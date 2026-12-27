@@ -1,7 +1,7 @@
 'use strict';
 // ===================== EMPIRE CLANDESTIN — DONNÉES DU JEU =====================
 // Tout est fictif : gangs, quartiers, personnages. Les prix sont des estimations pour le jeu.
-const VERSION = 1, START_YEAR = 2027, NSLOT = 3;
+const VERSION = 1, START_YEAR = window.MEGA ? MEGA.y0 : 2027, NSLOT = 3;
 const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 const SEASON = [0.93, 0.94, 0.98, 1, 1.03, 1.07, 1.09, 1.07, 1, 1, 0.98, 1.06];
 
