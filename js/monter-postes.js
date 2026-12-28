@@ -4,7 +4,7 @@
   const K = window.FAM8_K, cl = v => Math.max(0, Math.min(100, v)), up = (o, k) => v => { const b = o()[k] || 0; o()[k] = cl(b + v); return o()[k] - b; }, map = (o, m) => { const r = {}; for (const k in o) if (m[k]) r[m[k]] = o[k]; return r; };
   const J = () => S.job, avg2 = (...a) => a.reduce((s, x) => s + x, 0) / a.length;
   // les jeux récents
-  const neuf = x => Object.assign({k: () => K, on: () => S && !S.over && S.job, box: J, id: () => S.gid || S.name, t: () => S.t, g: () => S.g || 'h', g0: () => S.job.g, perf: () => S.job.perf, addP: up(J, 'perf'), fx: o => fx(map(o, {stress: 'stress', moral: 'happy', cash: 'cash'})), fmt: v => fmt(v), cash: () => S.cash, save: () => save(), busy: () => Q.length, open: m => open1(m), up: () => promoModal(),
+  const neuf = x => Object.assign({k: () => K, on: () => S && !S.over && S.job, box: J, id: () => S.gid || S.name, t: () => S.t, g: () => S.g || 'h', g0: () => S.job.g, perf: () => S.job.perf, addP: up(J, 'perf'), fx: o => fx(map(o, {stress: 'stress', moral: 'happy', cash: 'cash'})), fmt: v => fmt(v), cash: () => S.cash, save: () => save(), root: () => S, now: () => (typeof dateStr === 'function' ? dateStr() : ''), pots: () => [].concat(S.potes || [], S.crew || [], S.col || [], S.pros || [], S.ppl ? Object.values(S.ppl).filter(p => p.role !== 'boss' && p.role !== 'rival') : [], S.net && S.net.crew || []), fam: () => S.fam && (S.fam.bro || S.fam.sib), busy: () => Q.length, open: m => open1(m), up: () => promoModal(),
     modal: m => ({cat: m.bad ? 'bad' : m.top ? 'gala' : 'act', ic: 'up', em: '⬆️', title: m.t, text: m.x, choices: m.c.map(c => ({l: c.l, s: c.s, dis: c.dis || false, hot: c.hot, f: c.f}))})}, x);
   // les anciens : pictos et parenthèses
   const vieux = x => neuf(Object.assign({g: () => (LOOKS[S.look || 0] || LOOKS[0])[0], rel: () => S.job.rel, addR: up(J, 'rel'), modal: m => ({e: m.bad ? '😬' : m.top ? '🌟' : '⬆️', cat: 'job', title: m.t, text: m.x, choices: m.c.map(c => ({l: c.l, s: c.dis || c.s, dis: c.dis || false, f: c.f}))})}, x));
@@ -26,4 +26,6 @@
       modal: m => ({title: '⬆️ ' + m.t, text: m.x, choices: m.c.map(c => ({l: c.l, sub: c.dis || c.s || '', dis: !!c.dis, f: c.f || null}))})})
   };
   if (PO[K]) MONTS.m = mkMonter(PO[K]());
+  // l'album reste à portée même sans patron : sous la famille
+  document.addEventListener('DOMContentLoaded', () => { if (!MONTS.m || typeof FAM8 === 'undefined' || !FAM8.html) return; const f = FAM8.html; FAM8.html = (...a) => { const h = f(...a); return h && !MONTS.m.on() ? h + MONTS.m.albBtn() : h; }; });
 })();
