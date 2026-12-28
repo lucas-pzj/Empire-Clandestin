@@ -149,14 +149,12 @@ function jobMonth() {
   if (j.carnet > 0) { const g = inf(180 * j.carnet * (1 + j.rank * 0.35)); S.sale += g; if (chance(0.03 + j.carnet * 0.025)) { j.carnet = 0; pushModal(carnetModal()); } }
   for (const id of j.mates) { const m = PP(id); if (m) { m.rel = clamp((m.rel || 50) + (50 - (m.rel || 50)) * 0.04 + rnd(-1, 1)); m.mood = clamp(m.mood + rnd(-5, 5)); } }
   if (chance(0.07) && j.mates.length) { const i = ri(0, j.mates.length - 1), o = PP(j.mates[i]); if (o) delete S.ppl[o.id]; const q = mkPerson('mate', {}); j.mates[i] = q.id; note('👋 ' + (o ? first(o) + ' ne vient plus. ' : '') + first(q) + ' arrive dans l’équipe.'); }
-  const nx = RANKS[j.rank + 1];
-  if (nx && promoOk() === true && chance(0.22 + (j.perf - 55) / 130)) pushModal(promoModal());
+  const mq = MONTS.m.tour(); if (mq) pushModal(mq);
   if (j.warn >= 3) pushModal(firedModal('Trois erreurs. Ton boss n’en compte jamais quatre.'));
-  if (j.rank === 6 && j.months >= 8 && !S.flags.succ && chance(0.09)) { S.flags.succ = 1; pushModal(successionModal()); }
+  if (j.rank === 6 && j.rel >= 78 && !S.flags.succ && chance(0.09)) { S.flags.succ = 1; pushModal(successionModal()); }
 }
 function promoOk() {
   const j = S.job, nx = RANKS[j.rank + 1]; if (!nx) return 'Au-dessus, il n’y a plus que le boss';
-  if (j.months < nx.min) return 'Pas encore : ' + nx.min + ' mois au poste (tu en as ' + j.months + ')';
   if (S.malin < nx.sk) return 'Il te faut ' + nx.sk + ' de malice (tu as ' + Math.round(S.malin) + ')';
   if (j.rel < nx.rel) return 'Le boss ne te fait pas assez confiance (' + Math.round(j.rel) + '/' + nx.rel + ')';
   if (j.perf < 52) return 'Tes résultats sont trop justes';
@@ -231,7 +229,7 @@ function nextMonth() {
 // ---------- Les objectifs : un cap à la fois ----------
 const GOALS = [
   {k: 'j1', c: () => !!S.job, t: 'Gagner la confiance du boss', d: 'Fais tes heures, rends des services, joue le guet.', v: () => [S.job ? S.job.rel : 0, 58], r: {resp: 4, malin: 1}},
-  {k: 'j2', c: () => !!S.job, t: 'Passer charbonneur', d: 'Onglet Taf : ancienneté, malice et confiance.', v: () => [S.job ? S.job.rank : 9, 2], r: {resp: 6, sale: 500}},
+  {k: 'j2', c: () => !!S.job, t: 'Passer charbonneur', d: 'Onglet Taf : coups d’éclat, malice et confiance.', v: () => [S.job ? S.job.rank : 9, 2], r: {resp: 6, sale: 500}},
   {k: 'j3', c: () => !!S.job, t: 'Mettre 8 000 € de côté', d: 'De quoi lancer ton propre terrain un jour.', v: () => [S.sale + Math.max(0, S.cash), 8000], r: {resp: 6}},
   {k: 'j4', c: () => !!S.job, t: 'Devenir gérant de four', d: 'Ou te mettre à ton compte, si tu te sens prêt.', v: () => [S.job ? S.job.rank : 9, 4], r: {resp: 12, sale: 2000}},
   {k: 'j5', c: () => !!S.job, t: 'Devenir bras droit', d: 'Le trône n’est plus très loin.', v: () => [S.job ? S.job.rank : 9, 6], r: {resp: 30}},

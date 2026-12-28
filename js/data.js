@@ -137,15 +137,15 @@ const RG = [
 ];
 const RG_UP = ['', 'les halls, les centrales de livraison, l’ecsta et les embrouilles de quartier', 'les gros fours, les soirées, la coke, les alliances et les façades sérieuses', 'l’héro, les pays étrangers et un ami à la mairie', 'les supermarchés, la vente en gros, Monsieur Brouillard et ton propre cartel', 'les gangs qui bossent pour toi, les sociétés géantes et la banque privée', 'plus rien. Au-dessus, il ne reste que Don Aurelio'];
 
-// ---------- Monter dans un réseau (s = paye en liquide, min = mois au poste d'avant, rel = confiance du boss) ----------
+// ---------- Monter dans un réseau (s = paye en liquide, rel = confiance du boss) ----------
 const RANKS = [
-  {n: 'Guetteur',        nf: 'Guetteuse',       e: '👀', s: 1500,  min: 0,  sk: 0,  rel: 0,  d: 'Tu regardes. Tu cries. Tu recommences.'},
-  {n: 'Rabatteur',       nf: 'Rabatteuse',      e: '👋', s: 2000,  min: 3,  sk: 9,  rel: 45, d: 'Tu guides les clients et tu gères la file.'},
-  {n: 'Charbonneur',     nf: 'Charbonneuse',    e: '💼', s: 3200,  min: 4,  sk: 15, rel: 50, d: 'La sacoche, c’est toi. Les risques aussi.'},
-  {n: 'Ravitailleur',    nf: 'Ravitailleuse',   e: '🎒', s: 4600,  min: 5,  sk: 22, rel: 55, d: 'Tu ne dois jamais être en retard. Jamais.'},
-  {n: 'Gérant de four',  nf: 'Gérante de four', e: '🗂️', s: 7500,  min: 6,  sk: 31, rel: 60, d: 'Planning, caisse, embrouilles : tout remonte à toi.'},
-  {n: 'Lieutenant',      nf: 'Lieutenante',     e: '🎖️', s: 14500, min: 8,  sk: 42, rel: 66, d: 'Plusieurs terrains, et des gens qui se taisent quand tu parles.'},
-  {n: 'Bras droit',      nf: 'Bras droit',      e: '🤝', s: 30000, min: 10, sk: 54, rel: 74, d: 'Juste derrière le boss. Assez près pour voir la sortie.'}
+  {n: 'Guetteur',        nf: 'Guetteuse',       e: '👀', s: 1500,  sk: 0,  rel: 0,  d: 'Tu regardes. Tu cries. Tu recommences.'},
+  {n: 'Rabatteur',       nf: 'Rabatteuse',      e: '👋', s: 2000,  sk: 9,  rel: 45, d: 'Tu guides les clients et tu gères la file.'},
+  {n: 'Charbonneur',     nf: 'Charbonneuse',    e: '💼', s: 3200,  sk: 15, rel: 50, d: 'La sacoche, c’est toi. Les risques aussi.'},
+  {n: 'Ravitailleur',    nf: 'Ravitailleuse',   e: '🎒', s: 4600,  sk: 22, rel: 55, d: 'Tu ne dois jamais être en retard. Jamais.'},
+  {n: 'Gérant de four',  nf: 'Gérante de four', e: '🗂️', s: 7500,  sk: 31, rel: 60, d: 'Planning, caisse, embrouilles : tout remonte à toi.'},
+  {n: 'Lieutenant',      nf: 'Lieutenante',     e: '🎖️', s: 14500, sk: 42, rel: 66, d: 'Plusieurs terrains, et des gens qui se taisent quand tu parles.'},
+  {n: 'Bras droit',      nf: 'Bras droit',      e: '🤝', s: 30000, sk: 54, rel: 74, d: 'Juste derrière le boss. Assez près pour voir la sortie.'}
 ];
 
 // ---------- Les façades (cap = argent blanchi par mois, com = commission, inc = bénéfice légal) ----------
