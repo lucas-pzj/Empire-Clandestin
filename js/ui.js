@@ -191,7 +191,7 @@ function lavHtml() {
 }
 function jobHtml() {
   const j = S.job, b = PP(j.boss), G1 = GANGS[j.gang];
-  return `<div class="scene">${jobScene()}</div><p class="cap">Touche les gens, touche les choses.</p>` + card(RANKS[j.rank].e + ' ' + esc(rankN(j.rank)), `<p class="mut">${esc(RANKS[j.rank].d)}</p><div class="kpis">${kpi('Paye en liquide', fmt(jobPay()))}${kpi('Coups d’éclat', RANKS[j.rank + 1] ? MONTS.m.faits() + ' sur ' + MONTS.m.need() : '✓')}</div>${gaugeRow('📊 Résultats', j.perf)}${gaugeRow('🤝 ' + esc(fullN(b)), j.rel)}${j.warn ? `<p class="bad sm">⚠️ ${j.warn} erreur${j.warn > 1 ? 's' : ''} sur 3.</p>` : ''}${MONTS.m.html(1)}` + acts(['guetjeu', 'heures', 'service', 'observer', 'monter'])) +
+  return `<div class="scene">${jobScene()}</div><p class="cap">Touche les gens, touche les choses.</p>` + card(RANKS[j.rank].e + ' ' + esc(rankN(j.rank)), `<p class="mut">${esc(RANKS[j.rank].d)}</p><div class="kpis">${kpi('Paye en liquide', fmt(jobPay()))}${kpi('Coups d’éclat', RANKS[j.rank + 1] ? MONTS.m.faits() + ' sur 3' : '✓')}</div>${gaugeRow('📊 Résultats', j.perf)}${gaugeRow('🤝 ' + esc(fullN(b)), j.rel)}${j.warn ? `<p class="bad sm">⚠️ ${j.warn} erreur${j.warn > 1 ? 's' : ''} sur 3.</p>` : ''}${MONTS.m.html(1)}` + acts(['guetjeu', 'heures', 'service', 'observer', 'monter'])) +
     card('À côté', `<h4>Ton petit carnet de clients</h4>${seg('jset', 'carnet', [[0, 'Non'], [1, 'Trois habitués'], [2, 'Un vrai carnet']], j.carnet)}<p class="mut sm">Tu vends un peu pour toi, avec sa came. Ça rapporte, jusqu’au jour où il l’apprend.</p>` + acts(['gratte', 'mates'])) +
     card('L’avenir', `<p class="mut">${esc(G1.n)} : ${esc(G1.d)}</p>` + acts(['lancer', 'coup', 'partir']));
 }

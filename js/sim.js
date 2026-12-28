@@ -229,7 +229,7 @@ function nextMonth() {
 // ---------- Les objectifs : un cap à la fois ----------
 const GOALS = [
   {k: 'j1', c: () => !!S.job, t: 'Gagner la confiance du boss', d: 'Fais tes heures, rends des services, joue le guet.', v: () => [S.job ? S.job.rel : 0, 58], r: {resp: 4, malin: 1}},
-  {k: 'j2', c: () => !!S.job, t: 'Passer charbonneur', d: 'Onglet Taf : coups d’éclat, malice et confiance.', v: () => [S.job ? S.job.rank : 9, 2], r: {resp: 6, sale: 500}},
+  {k: 'j2', c: () => !!S.job, t: 'Passer charbonneur', d: 'Onglet Taf : malice, confiance, puis l’épreuve.', v: () => [S.job ? S.job.rank : 9, 2], r: {resp: 6, sale: 500}},
   {k: 'j3', c: () => !!S.job, t: 'Mettre 8 000 € de côté', d: 'De quoi lancer ton propre terrain un jour.', v: () => [S.sale + Math.max(0, S.cash), 8000], r: {resp: 6}},
   {k: 'j4', c: () => !!S.job, t: 'Devenir gérant de four', d: 'Ou te mettre à ton compte, si tu te sens prêt.', v: () => [S.job ? S.job.rank : 9, 4], r: {resp: 12, sale: 2000}},
   {k: 'j5', c: () => !!S.job, t: 'Devenir bras droit', d: 'Le trône n’est plus très loin.', v: () => [S.job ? S.job.rank : 9, 6], r: {resp: 30}},
